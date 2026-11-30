@@ -20,7 +20,7 @@ export const COLUNAS = Object.freeze([
   'acertou',
   'foi_trote',
   'marcou_trote',
-  'aguardou_veiculo',
+  'vezes_em_espera',
   'acerto_pct',
   'tempo_medio',
   'atendidas',
@@ -71,7 +71,7 @@ export function eventoChamada(dia, r) {
     acertou: Boolean(r.resultado.acertou),
     foi_trote: Boolean(r.chamada.trote),
     marcou_trote: r.escolha === 'trote',
-    aguardou_veiculo: Boolean(r.aguardouVeiculo)
+    vezes_em_espera: r.esperas ?? 0
   };
 }
 

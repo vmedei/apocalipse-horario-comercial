@@ -916,33 +916,41 @@ body.dia-5:not(.sem-piscar) .tela-jogo::after {
   font-weight: 700;
 }
 
-.bloco-aguardando {
-  margin-top: 1rem;
-}
-
-.lista-aguardando {
-  display: grid;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.item-aguardando {
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  padding: 0.5rem 0.65rem;
-  border: 2px dotted var(--cor-borda);
-  border-radius: var(--raio);
-  background: var(--cor-superficie-suave);
-  font-size: 0.9rem;
-}
-
 .botao-orgao.sem-veiculo {
   border-style: dashed;
 }
 
 .fila-orgao {
   font-weight: 700;
+}
+
+.cartao-chamada.pronta {
+  border-style: solid;
+  border-color: var(--cor-sucesso);
+}
+
+.marca-espera.pronta {
+  color: var(--cor-sucesso);
+}
+
+.aviso-veiculo {
+  margin: 0.4rem 0;
+  padding: 0.45rem 0.65rem;
+  border: 2px dashed var(--cor-perigo);
+  border-radius: var(--raio);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.aviso-veiculo.pronto {
+  border-style: solid;
+  border-color: var(--cor-sucesso);
+}
+
+.fala.aviso {
+  font-style: italic;
+}
+
+.fala-atendente {
+  margin: 0.3rem 0;
 }

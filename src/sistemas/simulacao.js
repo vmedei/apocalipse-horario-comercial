@@ -3,7 +3,7 @@
 // com a mesma semente, no ritmo e com o acerto do jogador, trocando só a estratégia
 // de investimento. Usado pelo jornal especial do final.
 
-import { criarExpediente, avancar, atender, perguntar, respondendo, despachar, resumoDoDia } from './expediente.js';
+import { criarExpediente, avancar, atender, perguntar, respondendo, despachar, porEmEspera, livres, resumoDoDia } from './expediente.js';
 import { opcoesDoDia, alternar, registrarCompras, adaptacoesAtivas, frotaExtra } from './orcamento.js';
 import { montarDia } from './dia.js';
 import { horaDoJogo } from './relogio.js';
@@ -47,7 +47,8 @@ export function comprasDaEstrategia(estrategia, investimentos, partida, dia, dia
 
 /**
  * Joga um dia com um atendente simulado: pergunta endereço e essenciais, decide depois de
- * `atraso` segundos e erra o órgão na proporção do acerto do jogador.
+ * `atraso` segundos e erra o órgão na proporção do acerto do jogador. Sem veículo livre,
+ * põe a chamada em espera e volta a ela quando o veículo daquele órgão estiver livre.
  * @param {any[]} chamadas
  * @param {any[]} orgaos
  * @param {Record<string, number>} frota
@@ -57,40 +58,50 @@ export function comprasDaEstrategia(estrategia, investimentos, partida, dia, dia
 export function jogarDiaSimulado(chamadas, orgaos, frota, perfil, semente) {
   let exp = criarExpediente({ chamadas, orgaos, semente, adaptativo: true, frotaExtra: frota });
   const taxaErro = Math.max(0, Math.min(1, 1 - perfil.acertoPct / 100));
+  /** @type {Map<string, string>} */
+  const escolhas = new Map();
   let decidirEm = null;
-  /** @type {string[]} */
-  let aPerguntar = [];
   let n = 0;
   const limite = exp.duracao / PASSO + 10;
   for (let i = 0; i < limite && !exp.fim; i++) {
     ({ exp } = avancar(exp, PASSO));
     if (exp.fim) break;
     if (exp.ativa) {
-      const c = exp.ativa.chamada;
-      if (decidirEm === null) {
-        decidirEm = exp.tempo + perfil.atraso;
-        aPerguntar = ['onde', ...(c.endereco_vago ? ['confirmar'] : []), ...(c.essenciais ?? [])];
+      const ativa = exp.ativa;
+      const c = ativa.chamada;
+      if (!escolhas.has(c.id)) {
+        // Erra de forma espalhada: na n-ésima chamada, se o total de erros "devido" aumentou.
+        const erra = Math.floor((n + 1) * taxaErro) > Math.floor(n * taxaErro);
+        n++;
+        let escolha = c.trote ? 'trote' : c.orgao_correto;
+        if (erra) escolha = c.trote ? '190' : ERRADO[c.orgao_correto] ?? 'trote';
+        escolhas.set(c.id, escolha);
       }
-      if (aPerguntar.length) {
-        const r = perguntar(exp, aPerguntar[0]);
-        if (!r.erro) {
-          exp = r.exp;
-          aPerguntar.shift();
-        }
+      // Retomada de uma espera: decide logo (as perguntas já foram feitas).
+      if (decidirEm === null) decidirEm = exp.tempo + (ativa.perguntas.length ? 2 : perfil.atraso);
+      const faltam = ['onde', ...(c.endereco_vago ? ['confirmar'] : []), ...(c.essenciais ?? [])].filter((id) => !ativa.perguntas.includes(id));
+      if (faltam.length) {
+        const r = perguntar(exp, faltam[0]);
+        if (!r.erro) exp = r.exp;
         continue;
       }
       if (exp.tempo < decidirEm || respondendo(exp)) continue;
-      // Erra de forma espalhada: na n-ésima chamada, se o total de erros "devido" aumentou.
-      const erra = Math.floor((n + 1) * taxaErro) > Math.floor(n * taxaErro);
-      let escolha = c.trote ? 'trote' : c.orgao_correto;
-      if (erra) escolha = c.trote ? '190' : ERRADO[c.orgao_correto] ?? 'trote';
-      const r = despachar(exp, escolha);
-      if (r.erro) continue; // sem veículo: espera e tenta de novo
-      exp = r.exp;
+      const r = despachar(exp, /** @type {string} */ (escolhas.get(c.id)));
       decidirEm = null;
-      n++;
+      if (r.erro === 'sem_veiculo') {
+        ({ exp } = porEmEspera(r.exp));
+        continue;
+      }
+      exp = r.exp;
     } else if (exp.fila.length) {
-      ({ exp } = atender(exp, exp.fila[0].chamada.id));
+      // Primeiro, uma chamada em espera cujo veículo já voltou; senão, a mais antiga que não espera veículo.
+      const pronta = exp.fila.find((it) => it.emEspera && it.orgaoDesejado && livres(exp, it.orgaoDesejado) > 0);
+      const nova = exp.fila.find((it) => !it.orgaoDesejado);
+      const item = pronta ?? nova;
+      if (item) {
+        ({ exp } = atender(exp, item.chamada.id));
+        decidirEm = null;
+      }
     }
   }
   return exp;

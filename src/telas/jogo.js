@@ -19,7 +19,7 @@ import {
   despachar,
   porEmEspera,
   tempoRestanteEmLinha,
-  aguardandoDoOrgao,
+  emEsperaPorOrgao,
   livres,
   resumoDoDia,
   definirColapso,
@@ -70,6 +70,9 @@ export function telaJogo(container) {
   let anterior = performance.now();
   let estourouAlguma = false;
   let avisouSemVeiculo = false;
+  /** Falas da central sobre veículos, por chamada (aparecem na transcrição). */
+  /** @type {Map<string, string[]>} */
+  const avisos = new Map();
   let temporizadorDica = 0;
 
   const nomeBairro = (id) => bairros.find((b) => b.id === id)?.nome ?? id;
@@ -120,10 +123,7 @@ export function telaJogo(container) {
   const tituloFila = el('h2', { class: 'rotulo-coluna', id: 'titulo-fila', texto: 'Fila de chamadas (0)' });
   const listaFila = el('ol', { class: 'lista-fila', 'aria-live': 'polite', 'aria-relevant': 'additions' });
   const filaVazia = el('p', { class: 'nota', texto: 'Nenhuma ligação esperando.' });
-  const tituloAguardando = el('h2', { class: 'rotulo-coluna', id: 'titulo-aguardando', texto: 'Aguardando veículo' });
-  const listaAguardando = el('ol', { class: 'lista-aguardando', 'aria-live': 'polite' });
-  const blocoAguardando = el('div', { class: 'bloco-aguardando', hidden: true }, [tituloAguardando, listaAguardando]);
-  const fila = el('section', { class: 'coluna fila', id: 'aba-fila', 'aria-labelledby': 'titulo-fila' }, [tituloFila, listaFila, filaVazia, blocoAguardando]);
+  const fila = el('section', { class: 'coluna fila', id: 'aba-fila', 'aria-labelledby': 'titulo-fila' }, [tituloFila, listaFila, filaVazia]);
 
   const painelChamada = el('div', { class: 'conteudo-chamada' });
   const chamadaAtiva = el('section', { class: 'coluna chamada-ativa', id: 'aba-chamada', 'aria-labelledby': 'titulo-chamada' }, [
@@ -212,13 +212,23 @@ export function telaJogo(container) {
         const estourou = exp.tempo - item.chegouEm > c.tempo_limite;
         // Com uma chamada em linha, clicar em outra põe a atual em espera e troca.
         const acao = exp.ativa ? 'Pôr a atual em espera e atender' : item.emEspera ? 'Retomar' : 'Atender';
+        // Chamada em espera por um veículo: avisa quando ele estiver livre.
+        const desejado = item.orgaoDesejado;
+        const veiculoVoltou = Boolean(desejado && livres(exp, desejado) > 0);
+        const marca = item.emEspera
+          ? desejado
+            ? veiculoVoltou
+              ? `✔ ${desejado} livre: retome e despache`
+              : `⏸ em espera · aguarda ${iconeOrgao(desejado)} ${desejado}`
+            : `⏸ em espera · ${item.perguntas?.length ?? 0} ${item.perguntas?.length === 1 ? 'pergunta feita' : 'perguntas feitas'}`
+          : null;
         return el('li', {}, [
           el(
             'button',
             {
               type: 'button',
-              class: ['cartao-chamada', estourou ? 'estourou' : '', item.emEspera ? 'em-espera' : ''].filter(Boolean).join(' '),
-              'aria-label': `${acao}: ${c.titulo_fila}, ${nomeBairro(c.bairro)}${item.emEspera ? ', em espera' : ''}${estourou ? ', esperando demais' : ''}`,
+              class: ['cartao-chamada', estourou ? 'estourou' : '', item.emEspera ? 'em-espera' : '', veiculoVoltou ? 'pronta' : ''].filter(Boolean).join(' '),
+              'aria-label': `${acao}: ${c.titulo_fila}, ${nomeBairro(c.bairro)}${marca ? `, ${marca}` : ''}${estourou ? ', esperando demais' : ''}`,
               aoClicar: () => atenderChamada(c.id)
             },
             [
@@ -226,9 +236,7 @@ export function telaJogo(container) {
               el('span', { class: 'texto-cartao' }, [
                 el('strong', { texto: c.titulo_fila }),
                 el('span', { class: 'suave', texto: nomeBairro(c.bairro) }),
-                item.emEspera
-                  ? el('span', { class: 'marca-espera', texto: `⏸ em espera · ${item.perguntas?.length ?? 0} ${item.perguntas?.length === 1 ? 'pergunta feita' : 'perguntas feitas'}` })
-                  : null,
+                marca ? el('span', { class: veiculoVoltou ? 'marca-espera pronta' : 'marca-espera', texto: marca }) : null,
                 espera,
                 estado.gabarito ? el('span', { class: 'gabarito', texto: `gabarito: ${c.trote ? 'trote' : c.orgao_correto}` }) : null
               ])
@@ -237,44 +245,10 @@ export function telaJogo(container) {
         ]);
       })
     );
-    desenharAguardando();
     atualizarEsperas();
   }
 
-  /** @type {Map<string, HTMLElement>} */
-  const textosAguardando = new Map();
-
-  function desenharAguardando() {
-    textosAguardando.clear();
-    const lista = exp.aguardando ?? [];
-    blocoAguardando.hidden = lista.length === 0;
-    tituloAguardando.textContent = `Aguardando veículo (${lista.length})`;
-    listaAguardando.replaceChildren(
-      ...lista.map((a) => {
-        const o = orgaos.find((x) => x.id === a.orgao);
-        const tempo = el('span', { class: 'espera' });
-        textosAguardando.set(a.chamada.id, tempo);
-        return el('li', { class: 'item-aguardando' }, [
-          el('span', { class: 'icone-cartao', 'aria-hidden': 'true', texto: iconeOrgao(a.orgao) }),
-          el('span', { class: 'texto-cartao' }, [
-            el('strong', { texto: a.chamada.titulo_fila }),
-            el('span', { class: 'suave', texto: `${a.orgao} · ${o?.veiculo ?? 'veículo'} a caminho assim que voltar` }),
-            tempo
-          ])
-        ]);
-      })
-    );
-  }
-
   function atualizarEsperas() {
-    for (const a of exp.aguardando ?? []) {
-      const span = textosAguardando.get(a.chamada.id);
-      if (!span) continue;
-      const desde = exp.tempo - a.chegouEm;
-      const estourou = desde > a.chamada.tempo_limite;
-      const texto = `${estourou ? '⚠ ' : ''}sem socorro há ${textoDuracao(desde)}`;
-      if (span.textContent !== texto) span.textContent = texto;
-    }
     for (const item of exp.fila) {
       const span = textosEspera.get(item.chamada.id);
       if (!span) continue;
@@ -292,12 +266,12 @@ export function telaJogo(container) {
       ...orgaos.map((o) => {
         const n = livres(exp, o.id);
         const total = exp.frotaTotal[o.id] ?? o.frota_inicial;
-        const esperando = aguardandoDoOrgao(exp, o.id).length;
-        return el('li', { class: n === 0 ? 'etiqueta esgotado' : 'etiqueta', title: `${o.nome}: ${n} de ${total} livres${esperando ? `, ${esperando} aguardando` : ''}` }, [
+        const esperando = emEsperaPorOrgao(exp, o.id).length;
+        return el('li', { class: n === 0 ? 'etiqueta esgotado' : 'etiqueta', title: `${o.nome}: ${n} de ${total} livres${esperando ? `, ${esperando} em espera por ele` : ''}` }, [
           `${o.id} `,
           el('span', { 'aria-hidden': 'true', texto: iconeOrgao(o.id) }),
           ` ${n}/${total}`,
-          esperando ? el('span', { class: 'fila-orgao', texto: ` · ⏳${esperando}` }) : null
+          esperando ? el('span', { class: 'fila-orgao', texto: ` · ⏸${esperando}` }) : null
         ]);
       })
     );
@@ -351,7 +325,9 @@ export function telaJogo(container) {
           fala('Você', p.texto, 'atendente'),
           esperando ? fala(quem, rotulos.respondendo, 'pessoa digitando') : fala(quem, `“${respostaPara(c, id)}”`, 'pessoa')
         ];
-      })
+      }),
+      // O que a central disse sobre os veículos ("no momento não há veículos…").
+      ...(avisos.get(c.id) ?? []).map((texto) => fala('Você', `“${texto}”`, 'atendente aviso'))
     ]);
 
     const disponiveis = perguntasDisponiveis(ativa.perguntas);
@@ -421,6 +397,7 @@ export function telaJogo(container) {
         ])
       ]),
       linha,
+      avisoVeiculo(ativa),
       transcricao,
       el('h3', { class: 'rotulo-coluna', texto: 'Perguntar' }),
       perguntas,
@@ -431,15 +408,14 @@ export function telaJogo(container) {
           { class: 'grade-despacho' },
           orgaos.map((o) => {
             const n = livres(exp, o.id);
-            const esperando = aguardandoDoOrgao(exp, o.id).length;
-            const situacao = n > 0 ? `${n} ${n === 1 ? 'livre' : 'livres'}` : `sem veículo · ${esperando ? `${esperando + 1}º da espera` : 'aguarda o próximo'}`;
+            const situacao = n > 0 ? `${n} ${n === 1 ? 'livre' : 'livres'}` : 'sem veículo';
             return el(
               'button',
               {
                 type: 'button',
                 class: n === 0 ? 'botao-orgao sem-veiculo' : 'botao-orgao',
                 'data-orgao': o.id,
-                'aria-label': n === 0 ? `Despachar para ${o.nome}, ${o.id}: sem veículo livre, a ocorrência aguarda o próximo` : `Despachar para ${o.nome}, ${o.id}`,
+                'aria-label': n === 0 ? `${o.nome}, ${o.id}: sem veículo livre agora` : `Despachar para ${o.nome}, ${o.id}`,
                 aoClicar: () => despacharPara(o.id)
               },
               [
@@ -476,6 +452,20 @@ export function telaJogo(container) {
     if (caixa && acabando !== caixa.classList.contains('acabando')) caixa.classList.toggle('acabando', acabando);
   }
 
+  /** Faixa sobre o veículo que o atendente tentou acionar: sem veículo agora, ou já voltou. */
+  function avisoVeiculo(ativa) {
+    const orgao = ativa.orgaoDesejado;
+    if (!orgao) return null;
+    const o = orgaos.find((x) => x.id === orgao);
+    const voltou = livres(exp, orgao) > 0;
+    return el('p', { class: voltou ? 'aviso-veiculo pronto' : 'aviso-veiculo', role: 'status' }, [
+      el('span', { 'aria-hidden': 'true', texto: voltou ? '✔ ' : '🚫 ' }),
+      voltou
+        ? `O ${o?.veiculo ?? 'veículo'} do ${orgao} está livre. Pode despachar.`
+        : `Sem ${o?.veiculo ?? 'veículo'} livre no ${orgao} agora. Ponha em espera e volte quando ele estiver livre (a barra lá em cima mostra).`
+    ]);
+  }
+
   function avisoLigacaoCaiu(chamada, delta) {
     return el('div', { class: 'feedback erro', role: 'alert' }, [
       el('p', { class: 'titulo-feedback' }, [el('span', { class: 'icone-feedback', 'aria-hidden': 'true', texto: '📵' }), 'A pessoa desligou']),
@@ -495,6 +485,10 @@ export function telaJogo(container) {
         r.resultado.acertou ? 'Acertou!' : tituloErro(r.resultado.tipo)
       ]),
       el('p', { class: 'suave', texto: `${r.chamada.titulo_fila} · ${pessoaDe(r.chamada).nome}` }),
+      el('p', { class: 'fala-atendente' }, [
+        el('strong', { texto: 'Você: ' }),
+        `“${r.escolha === 'trote' ? rotulos.falas_atendente.trote : rotulos.falas_atendente.despachado}”`
+      ]),
       el('p', { texto: r.resultado.motivo }),
       t
         ? el('p', { class: 'nota-triagem' }, [
@@ -508,9 +502,6 @@ export function telaJogo(container) {
         : null,
       r.deltaEndereco > 0
         ? el('p', { class: 'suave', texto: `Sem endereço confirmado, o veículo vai procurar o local: chega mais tarde e a ocorrência piora (+${r.deltaEndereco} no Colapso).` })
-        : null,
-      r.aguardouVeiculo
-        ? el('p', { class: 'suave', texto: `⏳ Sem veículo livre: a ocorrência aguarda o próximo ${orgaos.find((o) => o.id === r.escolha)?.veiculo ?? 'veículo'} que voltar.` })
         : null,
       el('p', { class: 'suave', texto: `Medidor de Colapso: ${sinal}` })
     ]);
@@ -568,10 +559,14 @@ export function telaJogo(container) {
         }
       } else if (e.tipo === 'veiculo_partiu' || e.tipo === 'veiculo_voltou') {
         frota = true;
-        if (e.tipo === 'veiculo_partiu' && e.aguardou) fila = true;
+        // A fila mostra quando o veículo de uma chamada em espera voltou.
+        if (exp.fila.some((i) => i.orgaoDesejado === e.missao.orgao)) fila = true;
         if (exp.ativa) chamada = true;
-      } else if (e.tipo === 'aguardando_veiculo') {
-        fila = frota = true;
+      } else if (e.tipo === 'sem_veiculo') {
+        // A central avisa a pessoa; o atendente decide pôr em espera.
+        const lista = avisos.get(e.chamada.id) ?? [];
+        if (lista.at(-1) !== rotulos.falas_atendente.sem_veiculo) avisos.set(e.chamada.id, [...lista, rotulos.falas_atendente.sem_veiculo]);
+        chamada = true;
         if (!avisouSemVeiculo) {
           avisouSemVeiculo = true;
           dar('sem_veiculo');

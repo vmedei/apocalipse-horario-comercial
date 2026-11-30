@@ -45,7 +45,7 @@
     {
       "alvo": ".grade-despacho",
       "aba": "chamada",
-      "texto": "Aí você decide para quem mandar: Polícia (190), SAMU (192), Bombeiros (193) ou Defesa Civil (199). Cada órgão tem só um veículo: se ele estiver na rua, a ocorrência espera o próximo que voltar e você já pode atender outra."
+      "texto": "Aí você decide para quem mandar: Polícia (190), SAMU (192), Bombeiros (193) ou Defesa Civil (199). Cada órgão tem só um veículo: se ele estiver na rua, avise a pessoa, ponha a chamada em espera e volte quando ele estiver livre."
     },
     {
       "alvo": ".botao-trote",

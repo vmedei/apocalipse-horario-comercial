@@ -18,5 +18,10 @@
     "aproximado": "⚠ aproximado: peça uma referência",
     "confirmado": "✔ confirmado"
   },
-  "respondendo": "(respondendo…)"
+  "respondendo": "(respondendo…)",
+  "falas_atendente": {
+    "sem_veiculo": "No momento não há veículos disponíveis. Aguarde um instante na linha, por favor.",
+    "despachado": "A assistência está indo até você. Fique em local seguro.",
+    "trote": "Esta linha é só para emergências. Vou encerrar a ligação."
+  }
 }

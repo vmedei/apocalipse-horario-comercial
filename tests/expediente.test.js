@@ -8,6 +8,7 @@ import {
   livres,
   porEmEspera,
   emLinhaAgora,
+  emEsperaPorOrgao,
   resumoDoDia
 } from '../src/sistemas/expediente.js';
 import { segundosDeHora, horaDoJogo, textoDuracao } from '../src/sistemas/relogio.js';
@@ -82,6 +83,27 @@ function triar(exp) {
   return exp;
 }
 
+// Atendente de teste: atende a mais antiga (ou uma em espera cujo veículo voltou), faz a triagem,
+// despacha e, sem veículo livre, põe em espera.
+function jogarComEspera(chamadas, escolher, opcoes = {}) {
+  let exp = criarExpediente({ chamadas, orgaos, ...opcoes });
+  for (let t = 0; t < BALANCO.duracaoDiaSegundos + 5 && !exp.fim; t += 0.5) {
+    ({ exp } = avancar(exp, 0.5));
+    if (!exp.ativa && exp.fila.length) {
+      const pronta = exp.fila.find((i) => i.emEspera && livres(exp, i.orgaoDesejado) > 0);
+      const item = pronta ?? exp.fila.find((i) => !i.orgaoDesejado);
+      if (!item) continue;
+      ({ exp } = atender(exp, item.chamada.id));
+      if (!pronta) exp = triar(exp);
+    }
+    if (exp.ativa) {
+      const r = despachar(exp, escolher(exp.ativa.chamada));
+      exp = r.erro === 'sem_veiculo' ? porEmEspera(r.exp).exp : r.exp;
+    }
+  }
+  return exp;
+}
+
 describe('expediente', () => {
   it('as chamadas chegam na hora marcada', () => {
     let { exp, eventos } = rodar(novo(), 9);
@@ -129,15 +151,16 @@ describe('expediente', () => {
     let { exp } = rodar(novo(), 11);
     ({ exp } = atender(exp, 'd1_arlindo_gato'));
     exp = { ...exp, missoes: [{ orgao: '199', bairro: 'centro', inicio: 0, fim: 999 }] };
-    // Sem veículo livre, a ocorrência fica aguardando (não é recusada).
+    // Sem veículo livre, nada sai: a central avisa e guarda o órgão que o atendente quis acionar.
     const semVeiculo = despachar(exp, '199');
-    expect(semVeiculo.erro).toBeUndefined();
-    expect(semVeiculo.exp.aguardando).toHaveLength(1);
+    expect(semVeiculo.erro).toBe('sem_veiculo');
+    expect(semVeiculo.eventos[0]).toMatchObject({ tipo: 'sem_veiculo', orgao: '199' });
+    expect(semVeiculo.exp.ativa?.orgaoDesejado).toBe('199');
     expect(semVeiculo.exp.missoes).toHaveLength(1);
+    expect(semVeiculo.exp.resolvidas).toHaveLength(0);
     const r = despachar(exp, 'trote');
     expect(r.erro).toBeUndefined();
     expect(r.exp.missoes).toHaveLength(1);
-    expect(r.exp.aguardando).toHaveLength(0);
   });
 
   it('quem não atende ninguém é demitido', () => {
@@ -149,20 +172,8 @@ describe('expediente', () => {
   });
 
   it('jogando perfeito, o dia termina sem colapso e com 100% de acerto', () => {
-    let exp = novo();
-    let fim = null;
-    for (let t = 0; t < BALANCO.duracaoDiaSegundos + 5 && !exp.fim; t += 0.5) {
-      ({ exp } = avancar(exp, 0.5));
-      if (!exp.ativa && exp.fila.length) {
-        const item = exp.fila[0];
-        ({ exp } = atender(exp, item.chamada.id));
-        exp = triar(exp);
-        const escolha = item.chamada.trote ? 'trote' : item.chamada.orgao_correto;
-        ({ exp } = despachar(exp, escolha));
-      }
-      fim = exp.fim;
-    }
-    expect(fim).toBe('expediente');
+    const exp = jogarComEspera(dia1, (c) => (c.trote ? 'trote' : c.orgao_correto));
+    expect(exp.fim).toBe('expediente');
     const resumo = resumoDoDia(exp);
     expect(resumo.atendidas).toBe(dia1.length);
     expect(resumo.acertoPct).toBe(100);
@@ -217,19 +228,21 @@ describe('dificuldade adaptativa', () => {
     expect(exp.ritmo).toBeLessThan(1);
     if (exp.pendentes.length) expect(exp.pendentes.at(-1).chegaEm).toBeLessThan(original);
   });
-  it('sem veículo livre, a ocorrência aguarda e o veículo sai sozinho quando volta', () => {
+  it('sem veículo: põe em espera, o veículo volta, retoma e despacha', () => {
     let { exp } = rodar(novo(), 11);
     ({ exp } = atender(exp, 'd1_arlindo_gato'));
     const ocupado = { orgao: '193', bairro: 'centro', inicio: 0, fim: exp.tempo + 5 };
     exp = { ...exp, missoes: Array.from({ length: exp.frotaTotal['193'] }, () => ocupado) };
+    ({ exp } = despachar(exp, '193'));
+    ({ exp } = porEmEspera(exp));
+    expect(emEsperaPorOrgao(exp, '193')).toHaveLength(1);
+    ({ exp } = rodar(exp, 6));
+    expect(livres(exp, '193')).toBeGreaterThan(0);
+    ({ exp } = atender(exp, 'd1_arlindo_gato'));
+    expect(exp.ativa.orgaoDesejado).toBe('193');
     const r = despachar(exp, '193');
-    expect(r.eventos.some((e) => e.tipo === 'aguardando_veiculo')).toBe(true);
-    expect(r.exp.resolvidas[0].aguardouVeiculo).toBe(true);
-    const depois = rodar(r.exp, 6);
-    expect(depois.exp.aguardando).toHaveLength(0);
-    const partiu = depois.eventos.find((e) => e.tipo === 'veiculo_partiu');
-    expect(partiu?.chamada.id).toBe('d1_arlindo_gato');
-    expect(partiu.aguardou).toBeGreaterThan(4);
+    expect(r.erro).toBeUndefined();
+    expect(r.exp.resolvidas.at(-1).esperas).toBe(1);
   });
 
   it('pôr em espera devolve a chamada à fila com as perguntas e o tempo em linha', () => {
@@ -268,25 +281,15 @@ describe('dificuldade adaptativa', () => {
 
 describe('partida e jornais', () => {
   /** Joga um dia; `escolher` decide o despacho de cada chamada. */
-  function jogarDia(chamadas, escolher) {
-    let exp = criarExpediente({ chamadas, orgaos });
-    for (let t = 0; t < 400 && !exp.fim; t += 0.5) {
-      ({ exp } = avancar(exp, 0.5));
-      if (!exp.ativa && exp.fila.length) ({ exp } = atender(exp, exp.fila[0].chamada.id));
-      if (exp.ativa) {
-        const r = despachar(exp, escolher(exp.ativa.chamada));
-        if (!r.erro) exp = r.exp;
-      }
-    }
-    return exp;
-  }
+  const jogarDia = (chamadas, escolher) => jogarComEspera(chamadas, escolher);
   const certo = (c) => (c.trote ? 'trote' : c.orgao_correto);
 
   it('conta os trotes do Juninho e o resgate na ligação real', () => {
     let partida = novaPartida();
     partida = registrarDia(partida, 1, jogarDia(DIAS[0], certo));
     expect(partida.trotesJuninho).toBe(2);
-    const dia5 = jogarDia(DIAS[4], certo);
+    // Dia 5 com reforços, para o atendente chegar até a ligação real do Juninho.
+    const dia5 = jogarComEspera(DIAS[4], certo, { frotaExtra: { 190: 2, 192: 2, 193: 3, 199: 2 } });
     expect(desfechoJuninho(dia5)).toBe('resgatado');
   });
 

@@ -377,7 +377,7 @@ Todos os números ficam em `src/config/balanco.js` e são **valores de partida p
 | Chamadas por dia (1 a 5) | 8 · 12 · 16 · 20 · 24 |
 | % de chamadas climáticas (1 a 5) | 0 · 40 · 60 · 75 · 90 |
 | Frota inicial | 1 veículo por órgão (190, 192, 193 e 199); reforços comprados valem só para o dia seguinte |
-| Tempo de missão de um veículo | 40 s reais (depois volta a ficar disponível) |
+| Tempo de missão de um veículo | 35 s reais (depois volta a ficar disponível) |
 | Tempo máximo em linha | 45 s (somando antes e depois de pôr em espera); depois, a pessoa desliga |
 | Orçamento por dia | R$ 200 mil (não acumula) |
 
@@ -387,7 +387,7 @@ Todos os números ficam em `src/config/balanco.js` e são **valores de partida p
 
 | Evento | Efeito |
 |---|---|
-| Chamada passou do `tempo_limite` sem socorro (na fila, em espera ou aguardando veículo; o relógio conta desde a chegada) | +4 × gravidade, a cada 10 s |
+| Chamada passou do `tempo_limite` sem socorro (na fila ou em espera; o relógio conta desde a chegada) | +4 × gravidade, a cada 10 s |
 | A pessoa desligou (passou do tempo máximo em linha) | +5 × gravidade (trote: 0) |
 | Despacho para órgão errado | +10 × gravidade |
 | Viatura despachada para trote | +5 e o veículo fica ocupado |
@@ -396,11 +396,11 @@ Todos os números ficam em `src/config/balanco.js` e são **valores de partida p
 | Fim do dia | −30 (a equipe descansa) |
 | Medidor chega a 100 | colapso: o jogador é "demitido" e pode repetir o dia |
 
-**Frota curta (1 veículo por órgão):**
-- **Aguardando veículo:** despachar para um órgão sem veículo livre não é recusado. A ocorrência entra na lista "Aguardando veículo" e o próximo veículo daquele órgão que voltar sai direto para ela (a mais antiga primeiro). Enquanto isso, o atendente já pode atender outra ligação.
-- **Pôr em espera / trocar de chamada:** o botão "Pôr em espera" (ou clicar em outra ligação da fila) devolve a chamada em linha para a fila, no lugar da sua chegada, guardando as perguntas feitas e o tempo já passado em linha.
-- **Tempo máximo em linha:** uma barra mostra quanto falta; com menos de 25% ela fica em alerta (ícone e texto). Ao zerar, a pessoa desliga e a ligação conta como não atendida.
-- O ritmo adaptativo só acelera as ligações quando a fila **e** a lista de aguardando veículo estão tranquilas.
+**Frota curta (1 veículo por órgão):** administrar a frota faz parte do desafio.
+- **Sem veículo livre, nada sai.** Ao clicar no órgão sem veículo, a central avisa a pessoa ("No momento não há veículos disponíveis. Aguarde um instante na linha, por favor."), o botão do órgão aparece tracejado e a chamada guarda qual órgão o atendente quis acionar.
+- **Pôr em espera / trocar de chamada:** o botão "Pôr em espera" (ou clicar em outra ligação da fila) devolve a chamada em linha para a fila, no lugar da sua chegada, guardando as perguntas feitas e o tempo já passado em linha. O cartão mostra "⏸ em espera · aguarda 🚒 193" e, quando aquele veículo volta, muda para "✔ 193 livre: retome e despache". A barra superior mostra quantas chamadas em espera aguardam cada órgão.
+- **Retomar e despachar:** com o veículo livre, o atendente volta à chamada e despacha; a central diz "A assistência está indo até você. Fique em local seguro."
+- **Tempo máximo em linha:** uma barra mostra quanto falta; com menos de 25% ela fica em alerta (ícone e texto). Ao zerar, a pessoa desliga e a ligação conta como não atendida. O tempo em espera não conta para esse limite, mas conta para o `tempo_limite` da fila.
 
 **Efeito da adaptação:** ao montar as chamadas de um dia (`dia.js`), cada chamada com `mitigada_por` cujo investimento esteja ativo é removida com probabilidade `reducao`; se ficar, tem a gravidade reduzida em `reducao_gravidade`. Ligações de arco (a ligação real do Juninho) nunca são removidas. Cada remoção conta como **ocorrência evitada** e aparece no relatório e no jornal. Os sorteios usam `aleatorio.js` com semente (um sorteio por chamada, sempre), para que a mesma semente gere sempre a mesma partida.
 

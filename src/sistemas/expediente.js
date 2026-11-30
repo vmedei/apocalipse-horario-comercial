@@ -40,18 +40,8 @@ import { perguntasDisponiveis, respostaPara, estadoEndereco, efeitoEndereco, pon
  * @property {number} [emLinha]      segundos já passados em linha antes de ir para a espera
  * @property {boolean} [emEspera]    o atendente pôs esta chamada em espera
  * @property {boolean} [desligou]    a pessoa desligou por passar do tempo máximo em linha
- */
-
-/**
- * Ocorrência já encaminhada que espera um veículo do órgão voltar.
- * @typedef {Object} Aguardando
- * @property {Chamada} chamada
- * @property {string} orgao
- * @property {number} desde       segundo real do despacho
- * @property {number} chegouEm    segundo real em que a ligação chegou (o relógio da espera é um só)
- * @property {number} cobrados    intervalos de espera já cobrados no Colapso (continua da fila)
- * @property {'nenhum' | 'aproximado' | 'confirmado'} endereco
- * @property {number} fatorMissao
+ * @property {string} [orgaoDesejado] órgão que o atendente tentou acionar sem veículo livre
+ * @property {number} [esperas]      quantas vezes a chamada foi posta em espera
  */
 
 /**
@@ -65,7 +55,7 @@ import { perguntasDisponiveis, respostaPara, estadoEndereco, efeitoEndereco, pon
  * @property {number} hora      segundo real em que foi resolvida
  * @property {ReturnType<typeof pontuarTriagem>} triagem
  * @property {number} deltaEndereco  Colapso extra por despachar sem endereço confirmado
- * @property {boolean} aguardouVeiculo  encaminhada sem veículo livre (entrou em "aguardando veículo")
+ * @property {number} esperas  quantas vezes a chamada foi posta em espera antes do despacho
  */
 
 /**
@@ -77,7 +67,6 @@ import { perguntasDisponiveis, respostaPara, estadoEndereco, efeitoEndereco, pon
  * @property {(ItemFila & {atendidaEm: number, perguntas: string[], respondeEm: number, emLinhaAntes: number}) | null} ativa
  *   `respondeEm`: quando a pessoa termina de responder a última pergunta;
  *   `emLinhaAntes`: segundos em linha antes de a chamada ir para a espera
- * @property {Aguardando[]} aguardando  ocorrências encaminhadas esperando veículo
  * @property {Resolvida[]} resolvidas
  * @property {ItemFila[]} naoAtendidas
  * @property {import('./frota.js').Missao[]} missoes
@@ -114,7 +103,6 @@ export function criarExpediente({ chamadas, orgaos, semente, adaptativo = false,
     resolvidas: [],
     naoAtendidas: [],
     missoes: [],
-    aguardando: [],
     frotaTotal: Object.fromEntries(orgaos.map((o) => [o.id, o.frota_inicial + (frotaExtra[o.id] ?? 0)])),
     colapso: 0,
     colapsoMax: 0,
@@ -147,23 +135,12 @@ export function avancar(exp, dt) {
     eventos.push({ tipo: 'chamada_chegou', chamada });
   }
 
-  // 2. Veículos que voltaram, e os que saem para quem estava aguardando
+  // 2. Veículos que voltaram
   const voltaram = exp.missoes.filter((m) => m.fim > exp.tempo && m.fim <= tempo);
   for (const m of voltaram) eventos.push({ tipo: 'veiculo_voltou', missao: m });
-  let missoes = exp.missoes.filter((m) => m.fim > tempo);
-  /** @type {Aguardando[]} */
-  let aguardando = [];
-  for (const a of exp.aguardando ?? []) {
-    if (veiculosLivres(exp.frotaTotal, missoes, a.orgao, tempo) > 0) {
-      const missao = criarMissao(a.orgao, a.chamada, tempo, a.endereco, a.fatorMissao);
-      missoes = [...missoes, missao];
-      eventos.push({ tipo: 'veiculo_partiu', missao, aguardou: tempo - a.desde, chamada: a.chamada });
-    } else {
-      aguardando.push(a);
-    }
-  }
+  const missoes = exp.missoes.filter((m) => m.fim > tempo);
 
-  // 3. Espera na fila e por veículo
+  // 3. Espera na fila (inclusive as chamadas postas em espera)
   let colapso = exp.colapso;
   fila = fila.map((item) => {
     const { delta, cobrados } = cobrancaDeEspera(item.chamada, tempo - item.chegouEm, item.cobrados);
@@ -173,14 +150,6 @@ export function avancar(exp, dt) {
       eventos.push({ tipo: 'colapso_mudou', delta, motivo: 'espera', chamada: item.chamada });
     }
     return cobrados === item.cobrados ? item : { ...item, cobrados };
-  });
-  aguardando = aguardando.map((a) => {
-    // Mesmo relógio da fila: conta desde a chegada da ligação até o veículo sair.
-    const { delta, cobrados } = cobrancaDeEspera(a.chamada, tempo - a.chegouEm, a.cobrados);
-    if (delta <= 0) return a;
-    colapso = aplicarColapso(colapso, delta);
-    eventos.push({ tipo: 'colapso_mudou', delta, motivo: 'aguardando_veiculo', chamada: a.chamada });
-    return { ...a, cobrados };
   });
 
   // 4. Tempo máximo em linha: a pessoa desliga
@@ -199,7 +168,7 @@ export function avancar(exp, dt) {
   }
 
   /** @type {Expediente} */
-  let novo = { ...exp, tempo, pendentes, fila, missoes, aguardando, ativa, naoAtendidas, colapso, colapsoMax: Math.max(exp.colapsoMax, colapso) };
+  let novo = { ...exp, tempo, pendentes, fila, missoes, ativa, naoAtendidas, colapso, colapsoMax: Math.max(exp.colapsoMax, colapso) };
 
   // 6. Fim do dia
   if (colapsou(colapso)) {
@@ -208,7 +177,7 @@ export function avancar(exp, dt) {
   } else if (tempo >= exp.duracao) {
     novo = encerrar(novo);
     eventos.push({ tipo: 'dia_terminou', motivo: 'horario' });
-  } else if (!pendentes.length && !fila.length && !novo.ativa && !aguardando.length && novo.resolvidas.length) {
+  } else if (!pendentes.length && !fila.length && !novo.ativa && novo.resolvidas.length) {
     novo = encerrar(novo);
     eventos.push({ tipo: 'dia_terminou', motivo: 'todas_atendidas' });
   }
@@ -237,7 +206,7 @@ export function atender(exp, chamadaId) {
   if (exp.fim || exp.ativa) return { exp, eventos: [] };
   const item = exp.fila.find((i) => i.chamada.id === chamadaId);
   if (!item) return { exp, eventos: [] };
-  const { emEspera, emLinha, perguntas, ...resto } = item;
+  const { emEspera, emLinha, perguntas, ...resto } = item; // orgaoDesejado e esperas seguem com a chamada
   return {
     exp: {
       ...exp,
@@ -264,7 +233,9 @@ export function porEmEspera(exp) {
     cobrados: ativa.cobrados,
     perguntas: ativa.perguntas,
     emLinha: emLinhaAgora(ativa, exp.tempo),
-    emEspera: true
+    emEspera: true,
+    orgaoDesejado: ativa.orgaoDesejado,
+    esperas: (ativa.esperas ?? 0) + 1
   };
   const fila = [...exp.fila];
   const pos = fila.findIndex((i) => i.chegouEm > item.chegouEm);
@@ -286,9 +257,9 @@ export function tempoRestanteEmLinha(exp) {
   return exp.ativa ? Math.max(0, BALANCO.tempoMaximoLinhaSegundos - emLinhaAgora(exp.ativa, exp.tempo)) : 0;
 }
 
-/** Ocorrências esperando veículo de um órgão. */
-export function aguardandoDoOrgao(exp, orgao) {
-  return (exp.aguardando ?? []).filter((a) => a.orgao === orgao);
+/** Chamadas em espera que aguardam um veículo deste órgão. */
+export function emEsperaPorOrgao(exp, orgao) {
+  return exp.fila.filter((i) => i.emEspera && i.orgaoDesejado === orgao);
 }
 
 function criarMissao(orgao, chamada, inicio, endereco, fatorMissao) {
@@ -330,12 +301,20 @@ export function livres(exp, orgao) {
  * Despacha a chamada em linha para um órgão, ou a encerra como trote.
  * @param {Expediente} exp
  * @param {string} escolha  "190" | "192" | "193" | "199" | "trote"
- * Sem veículo livre, a ocorrência fica "aguardando veículo" e sai sozinha quando um voltar.
- * @returns {{ exp: Expediente, eventos: Evento[], erro?: 'sem_chamada' }}
+ * Sem veículo livre o despacho não acontece: a central avisa a pessoa, guarda qual órgão
+ * o atendente quis acionar e cabe a ele pôr a chamada em espera e voltar quando o veículo estiver livre.
+ * @returns {{ exp: Expediente, eventos: Evento[], erro?: 'sem_chamada' | 'sem_veiculo' }}
  */
 export function despachar(exp, escolha) {
   const ativa = exp.ativa;
   if (exp.fim || !ativa) return { exp, eventos: [], erro: 'sem_chamada' };
+  if (escolha !== 'trote' && livres(exp, escolha) === 0) {
+    return {
+      exp: { ...exp, ativa: { ...ativa, orgaoDesejado: escolha } },
+      eventos: [{ tipo: 'sem_veiculo', orgao: escolha, chamada: ativa.chamada }],
+      erro: 'sem_veiculo'
+    };
+  }
 
   const resultado = resolverDespacho(ativa.chamada, escolha);
   const endereco = estadoEndereco(ativa.chamada, ativa.perguntas);
@@ -347,18 +326,10 @@ export function despachar(exp, escolha) {
   /** @type {Evento[]} */
   const eventos = [];
   let missoes = exp.missoes;
-  let aguardando = exp.aguardando ?? [];
-  const semVeiculo = escolha !== 'trote' && livres(exp, escolha) === 0;
-  if (semVeiculo) {
-    aguardando = [
-      ...aguardando,
-      { chamada: ativa.chamada, orgao: escolha, desde: exp.tempo, chegouEm: ativa.chegouEm, cobrados: ativa.cobrados, endereco, fatorMissao: efeito.fatorMissao }
-    ];
-    eventos.push({ tipo: 'aguardando_veiculo', chamada: ativa.chamada, orgao: escolha });
-  } else if (escolha !== 'trote') {
+  if (escolha !== 'trote') {
     const missao = criarMissao(escolha, ativa.chamada, exp.tempo, endereco, efeito.fatorMissao);
     missoes = [...missoes, missao];
-    eventos.push({ tipo: 'veiculo_partiu', missao, aguardou: 0, chamada: ativa.chamada });
+    eventos.push({ tipo: 'veiculo_partiu', missao, chamada: ativa.chamada });
   }
 
   /** @type {Resolvida} */
@@ -372,7 +343,7 @@ export function despachar(exp, escolha) {
     hora: exp.tempo,
     triagem: pontuarTriagem(ativa.chamada, ativa.perguntas, resultado),
     deltaEndereco,
-    aguardouVeiculo: semVeiculo
+    esperas: ativa.esperas ?? 0
   };
   eventos.push({ tipo: 'chamada_resolvida', resolvida });
   eventos.push({ tipo: 'colapso_mudou', delta: resultado.deltaColapso + deltaEndereco, motivo: 'despacho' });
@@ -382,7 +353,6 @@ export function despachar(exp, escolha) {
     ...exp,
     ativa: null,
     missoes,
-    aguardando,
     resolvidas: [...exp.resolvidas, resolvida],
     colapso,
     colapsoMax: Math.max(exp.colapsoMax, colapso)
@@ -390,8 +360,8 @@ export function despachar(exp, escolha) {
 
   // Dificuldade adaptativa: ajusta quando chegam as próximas ligações.
   if (novo.adaptativo) {
-    // Carga = ligações na fila + ocorrências esperando veículo (com frota curta, o gargalo é o veículo).
-    const { ritmo, motivo } = avaliarRitmo(novo.resolvidas, novo.fila.length + novo.aguardando.length);
+    // Carga = ligações na fila (inclusive as em espera, que com frota curta esperam veículo).
+    const { ritmo, motivo } = avaliarRitmo(novo.resolvidas, novo.fila.length);
     if (ritmo !== novo.ritmo) {
       eventos.push({ tipo: 'ritmo_mudou', de: novo.ritmo, para: ritmo, motivo });
       novo = { ...novo, pendentes: reescalonar(novo.pendentes, novo.tempo, novo.ritmo, ritmo), ritmo };
@@ -430,8 +400,7 @@ export function resumoDoDia(exp) {
     acertoPct: atendidas ? Math.round((acertos / atendidas) * 100) : 0,
     naoAtendidas: exp.naoAtendidas.length,
     desligaram: exp.naoAtendidas.filter((i) => i.desligou).length,
-    aguardaramVeiculo: exp.resolvidas.filter((r) => r.aguardouVeiculo).length,
-    semVeiculoNoFim: (exp.aguardando ?? []).length,
+    postasEmEspera: exp.resolvidas.filter((r) => r.esperas > 0).length,
     esperaMedia,
     colapsoFinal: exp.colapso,
     colapsoMax: exp.colapsoMax,

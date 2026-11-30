@@ -13,7 +13,7 @@ export const BALANCO = Object.freeze({
   fracaoClimaticaPorDia: [0, 0.4, 0.6, 0.75, 0.9],
 
   // Frota
-  tempoMissaoSegundos: 40,
+  tempoMissaoSegundos: 35,
 
   // Orçamento (em milhares de reais)
   orcamentoPorDia: 200,
