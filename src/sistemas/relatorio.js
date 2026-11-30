@@ -140,3 +140,41 @@ export function comentarioDoDia(comentarios, id, dia) {
   const lista = comentarios[id] ?? comentarios.tudo_bem ?? [];
   return lista.length ? lista[(dia - 1) % lista.length] : '';
 }
+
+/**
+ * Resultado da semana: acerto médio, % do orçamento total em adaptação e estrelas
+ * (seção 7: ★ completou os 5 dias, ★★ acerto médio ≥ 70%, ★★★ acerto ≥ 80% e ≥ 30% em adaptação
+ * = "Funcionário do Mês").
+ * @param {{ dias: Record<number, Resumo>, adaptacaoPct?: Record<number, number>, diaInicial?: number }} partida
+ * @param {number} [totalDias]
+ */
+export function resultadoDaSemana(partida, totalDias = 5) {
+  const e = BALANCO.estrelas;
+  const resumos = Object.values(partida.dias);
+  const atendidas = resumos.reduce((s, r) => s + r.atendidas, 0);
+  const acertos = resumos.reduce((s, r) => s + r.acertos, 0);
+  const acertoMedio = atendidas ? Math.round((acertos / atendidas) * 100) : 0;
+  // Dias com planejamento: do segundo dia jogado em diante.
+  const inicio = partida.diaInicial ?? 1;
+  const planejados = [];
+  for (let d = inicio + 1; d <= totalDias; d++) planejados.push(partida.adaptacaoPct?.[d] ?? 0);
+  const adaptacaoPct = planejados.length ? Math.round(planejados.reduce((s, v) => s + v, 0) / planejados.length) : 0;
+  const completou = resumos.length >= totalDias - inicio + 1 && Boolean(partida.dias[totalDias]);
+  let estrelas = 0;
+  if (completou) {
+    estrelas = 1;
+    if (acertoMedio / 100 >= e.duasAcertoMinimo) estrelas = 2;
+    if (acertoMedio / 100 >= e.tresAcertoMinimo && adaptacaoPct / 100 >= e.tresAdaptacaoMinima) estrelas = 3;
+  }
+  return {
+    estrelas,
+    funcionarioDoMes: estrelas === 3,
+    acertoMedio,
+    adaptacaoPct,
+    atendidas,
+    evitadas: resumos.reduce((s, r) => s + (r.evitadas ?? 0), 0),
+    chegaram: resumos.reduce((s, r) => s + (r.chegaram ?? 0), 0),
+    diasSobrevividos: resumos.length,
+    completou
+  };
+}

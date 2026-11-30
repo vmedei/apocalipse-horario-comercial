@@ -333,6 +333,7 @@ export function resumoDoDia(exp) {
     triagemMedia,
     enderecoPct: reais ? Math.round((enderecosConfirmados / reais) * 100) : 0,
     tempoResposta,
+    emLinhaMedia: atendidas ? exp.resolvidas.reduce((s, r) => s + r.emLinha, 0) / atendidas : 0,
     chegaram: chegaram.length,
     climaticasPct: chegaram.length ? Math.round((climaticas / chegaram.length) * 100) : 0,
     eventoPrincipal

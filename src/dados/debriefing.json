@@ -1,0 +1,28 @@
+{
+  "titulo": "Vamos conversar sobre a semana",
+  "intro": "Quatro perguntas para pensar sozinho ou conversar em grupo. Não há resposta certa.",
+  "perguntas": [
+    {
+      "id": "mudanca",
+      "texto": "Quando você percebeu que algo estava mudando?",
+      "dado": "Chamadas ligadas ao clima: {climaticas_dia1}% no dia 1 → {climaticas_dia5}% no dia 5."
+    },
+    {
+      "id": "prevencao",
+      "texto": "Por que você investiu (ou não) em prevenção?",
+      "dado": "Você colocou {adaptacao}% do orçamento em adaptação, e as obras evitaram {evitadas} ocorrências."
+    },
+    {
+      "id": "noticias",
+      "texto": "Quais ocorrências do jogo você reconhece de notícias reais do Brasil?",
+      "dado": "Nesta semana você atendeu: {eventos}."
+    },
+    {
+      "id": "bairro",
+      "texto": "Que risco climático existe no seu bairro, e o que você faria para preveni-lo?",
+      "dado": "Em Porto Ameno, cada bairro tinha o seu risco: {riscos}."
+    }
+  ],
+  "projetor": "Modo projetor",
+  "sair_projetor": "Sair do modo projetor"
+}

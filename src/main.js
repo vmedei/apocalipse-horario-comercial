@@ -19,7 +19,8 @@ import { telaDemitido } from './telas/demitido.js';
 import { telaRelatorio } from './telas/relatorio.js';
 import { telaJornal } from './telas/jornal.js';
 import { telaInvestimentos } from './telas/investimentos.js';
-import { telaSemana } from './telas/semana.js';
+import { telaFinal } from './telas/final.js';
+import { telaDebriefing } from './telas/debriefing.js';
 import { novaSemana } from './fluxo.js';
 import { ouvir } from './eventos.js';
 import { instalarPainelDebug } from './debug/painel.js';
@@ -33,7 +34,8 @@ registrarTela('demitido', telaDemitido);
 registrarTela('relatorio', telaRelatorio);
 registrarTela('jornal', telaJornal);
 registrarTela('investimentos', telaInvestimentos);
-registrarTela('semana', telaSemana);
+registrarTela('final', telaFinal);
+registrarTela('debriefing', telaDebriefing);
 
 // A classe dia-N no <body> muda as cores (esquentam a cada dia).
 const aplicarClasseDoDia = () => {

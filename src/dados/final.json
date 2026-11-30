@@ -1,0 +1,31 @@
+{
+  "titulo_jornal": "Edição especial · Balanço da semana",
+  "adaptou": {
+    "manchete": "Prevenção poupou Porto Ameno na semana mais difícil da sua história",
+    "texto": "Se a cidade tivesse gastado tudo em viaturas, teriam sido {diferenca} ocorrências a mais{colapso}.",
+    "colapso_sim": " e a central teria entrado em colapso no dia {dia}, às {hora}",
+    "colapso_nao": ", com o Colapso chegando a {max}% no dia 5",
+    "estrategia_oposta": "Só viaturas e ambulâncias"
+  },
+  "nao_adaptou": {
+    "manchete": "E se Porto Ameno tivesse se adaptado?",
+    "texto": "Com obras de prevenção, {diferenca} ocorrências não teriam acontecido{colapso}.",
+    "colapso_sim": ", mas a central também teria entrado em colapso no dia {dia}",
+    "colapso_nao": ", e o Colapso do dia 5 teria chegado a {max}%",
+    "estrategia_oposta": "Obras de prevenção primeiro"
+  },
+  "empate": {
+    "manchete": "Porto Ameno atravessa a semana; especialistas pedem mais prevenção",
+    "texto": "Com a estratégia oposta, a semana teria sido parecida: {diferenca} ocorrências de diferença."
+  },
+  "nota_simulacao": "Estimativa: a mesma semana, com a mesma semente, no seu ritmo e com o seu acerto, trocando só os investimentos.",
+  "juninho": {
+    "resgatado": "Você acreditou no Juninho no dia 5, e os Bombeiros o tiraram da água a tempo.",
+    "ignorado": "Você encerrou a ligação real do Juninho como trote. Os vizinhos o resgataram horas depois.",
+    "orgao_errado": "Você acreditou no Juninho, mas mandou o órgão errado. Os Bombeiros chegaram atrasados.",
+    "nao_atendido": "A ligação real do Juninho ficou esperando na fila. Os vizinhos o resgataram horas depois."
+  },
+  "titulo_funcionario": "🏅 Funcionário do Mês",
+  "estrelas_regras": "★ completou os 5 dias · ★★ acerto médio de 70% ou mais · ★★★ acerto de 80% ou mais e pelo menos 30% do orçamento em adaptação",
+  "codigo_ajuda": "Anote este código no questionário. Ele liga as suas respostas aos dados do jogo sem precisar do seu nome."
+}

@@ -438,6 +438,8 @@ O módulo `telemetria.js` guarda os eventos da sessão no `localStorage` (chave 
 | `fim_do_dia` | dia, acerto_pct, tempo_medio, atendidas, evitadas, colapso_max, orcamento_adaptacao_pct |
 | `investimento` | dia, id, tipo, custo |
 | `colapso` | dia, hora_jogo |
+
+Além dos campos da tabela, cada linha leva `codigo`, `momento` (data e hora) e `registro` (o nome do evento), e `chamada_atendida` leva também `nota_triagem`.
 | `sessao` | modo, duracao_total, estrelas, dias_sobrevividos, semente |
 
 Cada sessão recebe um código curto (por exemplo, `AEHC-4F2K`), mostrado na tela final, para o aluno anotar no questionário e você cruzar com o CSV sem pedir nomes.
@@ -626,16 +628,17 @@ O jogador precisa **investigar** antes de despachar: as falas iniciais ficam men
 **Pronto quando:** as duas estratégias levam a resultados claramente diferentes nos dias 4 e 5.
 
 ### Marco 6 · Final, debriefing, telemetria, menu e salvamento
-- [ ] `final.js`: **jornal especial** comparando "sua Porto Ameno" com "a Porto Ameno que poderia ter sido". Para isso, simular rapidamente os dias com a estratégia oposta, usando a mesma semente.
-- [ ] Relatório completo dos 5 dias, com estrelas e o título "Funcionário do Mês".
-- [ ] Tela de debriefing com as quatro perguntas e botão **"Modo projetor"** (texto grande, para o professor projetar):
+- [x] `final.js`: **jornal especial** comparando "sua Porto Ameno" com "a Porto Ameno que poderia ter sido". `simulacao.js` joga a semana de novo sem tela, com a mesma semente, no ritmo (tempo em linha) e com o acerto do jogador em cada dia, trocando só a estratégia: quem pôs ≥ 30% em adaptação é comparado com "só veículos", e os outros com "obras primeiro". Textos em `final.json`.
+- [x] Relatório completo dos 5 dias (ocorrências, evitadas, acerto, triagem, tempo, Colapso, adaptação), gráfico, estrelas da semana e o título "Funcionário do Mês"; desfecho do Juninho.
+- [x] Tela de debriefing com as quatro perguntas (em `debriefing.json`, cada uma com um dado da própria partida) e botão **"Modo projetor"** (uma pergunta por vez, letra grande, tela cheia, setas do teclado e Esc):
   1. Quando você percebeu que algo estava mudando?
   2. Por que você investiu (ou não) em prevenção?
   3. Quais ocorrências do jogo você reconhece de notícias reais do Brasil?
   4. Que risco climático existe no seu bairro, e o que você faria para preveni-lo?
-- [ ] `telemetria.js` completo (seção 8), código da sessão e botão **Baixar dados (CSV)**.
-- [ ] `menu.js`: Começar Expediente, Continuar, Hora Extra (bloqueado até concluir o dia 1), Acessibilidade, Sobre o jogo, botão "?" e aviso de fotossensibilidade.
-- [ ] Salvamento automático no `localStorage` ao fim de cada dia e botão **"Continuar"** no menu.
+- [x] `telemetria.js` completo (seção 8), código da sessão (`AEHC-XXXX`, sem letras ambíguas) e botão **Baixar dados (CSV)**. O CSV usa ponto e vírgula e vírgula decimal (abre direto no Excel em português) e traz só a sessão do código mostrado.
+- [x] `menu.js`: Começar Expediente, Continuar, Hora Extra (bloqueado até concluir o dia 1; o modo chega no Marco 7), Acessibilidade (tela no Marco 8), Sobre o jogo, botão "?" e aviso de fotossensibilidade.
+- [x] Salvamento automático no `localStorage` (`salvamento.js`) no começo de cada dia, ao fim do expediente e no fim da semana; **"Continuar"** volta ao último ponto (um dia interrompido recomeça do jornal da manhã). Sem `localStorage`, o jogo funciona e só não salva.
+- [x] Painel de depuração: "Semana simulada → final" (com obras ou só veículos) para chegar ao final sem jogar a semana.
 
 **Como testar:** jogue uma partida completa com `?vel=10`, baixe o CSV e abra numa planilha. No meio de outra partida, feche a aba, abra o link de novo e use "Continuar". Teste numa janela anônima (sem progresso salvo) para ver se nada quebra.
 

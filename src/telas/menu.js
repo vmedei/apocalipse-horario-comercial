@@ -2,11 +2,13 @@
 import { el } from '../ui/dom.js';
 import { irPara } from '../roteador.js';
 import { lerSalvo } from '../estado.js';
-import { novaSemana } from '../fluxo.js';
+import { novaSemana, continuarSalvo } from '../fluxo.js';
+import { lerPonto, descricaoPonto } from '../salvamento.js';
 
 /** Menu inicial (wireframe: referencias/wireframes/tela1_menu_inicial.png). */
 export function telaMenu(container) {
   const concluiuDia1 = Boolean(lerSalvo('concluiu_dia_1', false));
+  const ponto = lerPonto();
 
   const botao = (texto, icone, props = {}, extra = null) =>
     el('button', { type: 'button', class: 'botao-menu', ...props }, [
@@ -35,6 +37,12 @@ export function telaMenu(container) {
           class: 'botao-menu principal',
           aoClicar: () => novaSemana(1)
         }),
+        botao(
+          'Continuar',
+          '⏵',
+          ponto ? { aoClicar: () => continuarSalvo() } : { disabled: true },
+          el('span', { class: 'etiqueta', texto: ponto ? descricaoPonto(ponto) : 'nenhum jogo salvo' })
+        ),
         botao(
           'Hora Extra',
           '⏱',

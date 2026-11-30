@@ -922,3 +922,268 @@ button.opcao:hover {
   color: var(--cor-texto-suave);
   font-size: 0.9rem;
 }
+
+/* ---------- Final da semana ---------- */
+
+.tela-final {
+  display: grid;
+  gap: 1rem;
+  max-width: 60rem;
+  margin: 1rem auto 0;
+}
+
+.jornal-especial .manchete {
+  margin-bottom: 0.4rem;
+}
+
+.lide {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.comparacao-cidades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+@media (max-width: 40rem) {
+  .comparacao-cidades {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lado-cidade {
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--cor-borda);
+  border-radius: var(--raio);
+}
+
+.lado-cidade.poderia {
+  border-style: dashed;
+  background: var(--cor-superficie-suave);
+}
+
+.lado-cidade h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.linha-cidade {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.3rem 0;
+  border-bottom: 1px dotted var(--cor-borda-suave);
+}
+
+.linha-cidade span {
+  color: var(--cor-texto-suave);
+}
+
+.linha-cidade strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nota-simulacao,
+.comparacao-cidades .suave {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.cartao-semana,
+.cartao-codigo {
+  padding: 1rem 1.25rem;
+  border: 3px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+}
+
+.topo-semana {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.topo-semana h2 {
+  margin: 0;
+}
+
+.titulo-funcionario {
+  display: inline-block;
+  margin: 0.3rem 0 0;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid var(--cor-borda);
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.regras-estrelas {
+  margin: 0.4rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.numeros-semana {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.numero-semana {
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--cor-borda-suave);
+  border-radius: var(--raio);
+}
+
+.numero-semana .valor-indicador {
+  font-size: 1.8rem;
+}
+
+.tabela-rolavel {
+  overflow-x: auto;
+}
+
+.tabela-semana caption {
+  text-align: left;
+  padding-bottom: 0.3rem;
+}
+
+.codigo-sessao {
+  margin: 0.2rem 0;
+  font-family: var(--fonte-mono, ui-monospace, monospace);
+  font-size: clamp(2rem, 7vw, 3rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.cartao-codigo .suave {
+  color: var(--cor-texto-suave);
+}
+
+/* ---------- Debriefing ---------- */
+
+.tela-debriefing {
+  max-width: 52rem;
+  margin: 1.5rem auto 0;
+}
+
+.topo-debriefing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.topo-debriefing h1 {
+  margin: 0;
+}
+
+.topo-debriefing .suave {
+  margin: 0.3rem 0 0;
+  color: var(--cor-texto-suave);
+}
+
+.lista-debriefing {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.25rem 0;
+  padding-left: 1.6rem;
+}
+
+.lista-debriefing li {
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+
+.lista-debriefing li::marker {
+  font-weight: 800;
+}
+
+.pergunta-debriefing {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.dado-debriefing {
+  margin: 0.4rem 0 0;
+  color: var(--cor-texto-suave);
+}
+
+/* Modo projetor: uma pergunta por vez, letra grande, alto contraste. */
+.tela-debriefing.projetor {
+  max-width: none;
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 2vw 4vw;
+}
+
+body.modo-projetor .painel-debug,
+body.modo-projetor #rodape-versao {
+  display: none;
+}
+
+.palco-projetor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2vh 0;
+}
+
+.numero-pergunta {
+  margin: 0;
+  color: var(--cor-dia, var(--cor-texto-suave));
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.pergunta-grande {
+  margin: 1rem 0;
+  font-size: clamp(2.2rem, 5.5vw, 5rem);
+  line-height: 1.15;
+}
+
+.dado-grande {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: clamp(1.3rem, 2.6vw, 2.2rem);
+}
+
+.controles-projetor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  font-size: 1.3rem;
+}
+
+.controles-projetor p {
+  margin: 0;
+}
+
+.controles-projetor button {
+  font-size: 1.3rem;
+  padding: 0.7rem 1.4rem;
+}
+
+.cartao-semana .grafico-evolucao {
+  max-width: 38rem;
+}
+
+.tela-debriefing.projetor .acoes-resultado {
+  display: none;
+}

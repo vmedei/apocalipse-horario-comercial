@@ -20,6 +20,8 @@ import investimentos from '../dados/investimentos.json';
 import bairros from '../dados/bairros.json';
 import eventos from '../dados/eventos.json';
 import previsao from '../dados/previsao.json';
+import { eventoInvestimento } from '../sistemas/telemetria.js';
+import { registrar } from '../telemetria.js';
 
 /** @typedef {import('../sistemas/orcamento.js').Investimento} Investimento */
 
@@ -170,6 +172,10 @@ export function telaInvestimentos(container, dados) {
           texto: `Começar o Dia ${proximo} →`,
           aoClicar: () => {
             atualizarEstado({ partida: registrarCompras(partida, lista, proximo, escolhidos) });
+            for (const id of escolhidos) {
+              const inv = lista.find((i) => i.id === id);
+              if (inv) registrar(eventoInvestimento(proximo, inv));
+            }
             iniciarDia(proximo);
           }
         })

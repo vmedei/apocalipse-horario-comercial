@@ -13,11 +13,17 @@ import { BALANCO } from '../config/balanco.js';
  * @property {null | 'resgatado' | 'ignorado' | 'orgao_errado' | 'nao_atendido'} juninhoReal
  * @property {Record<number, string[]>} [compras]  investimentos escolhidos no planejamento de cada dia
  * @property {Record<number, number>} [adaptacaoPct]  % do orçamento em adaptação por dia
+ * @property {string} [codigo]  código curto da sessão (telemetria), por exemplo AEHC-4F2K
+ * @property {number} [inicio]  quando a semana começou (ms desde 1970), para a duração da sessão
  */
 
-/** @returns {Partida} */
-export function novaPartida(diaInicial = 1) {
-  return { diaInicial, dias: {}, trotesJuninho: 0, juninhoReal: null };
+/**
+ * @param {number} [diaInicial]
+ * @param {{ codigo?: string, inicio?: number }} [extra]
+ * @returns {Partida}
+ */
+export function novaPartida(diaInicial = 1, extra = {}) {
+  return { diaInicial, dias: {}, trotesJuninho: 0, juninhoReal: null, ...extra };
 }
 
 /**

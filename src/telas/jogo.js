@@ -34,6 +34,9 @@ import { chamadasDoDia } from '../dados/chamadas.js';
 import { registrarDia, novaPartida } from '../sistemas/partida.js';
 import { adaptacoesAtivas, frotaExtra } from '../sistemas/orcamento.js';
 import { montarDia } from '../sistemas/dia.js';
+import { eventoChamada, eventoColapso, eventoFimDoDia } from '../sistemas/telemetria.js';
+import { registrar } from '../telemetria.js';
+import { salvarPonto } from '../salvamento.js';
 import investimentos from '../dados/investimentos.json';
 import { GRUPOS, perguntasDisponiveis, perguntaDoCatalogo, respostaPara, tipoDaPergunta, estadoEndereco } from '../sistemas/triagem.js';
 
@@ -463,6 +466,7 @@ export function telaJogo(container) {
         chamada = true;
       } else if (e.tipo === 'chamada_resolvida') {
         ultimo = { resolvida: e.resolvida };
+        registrar(eventoChamada(dia, e.resolvida));
         fila = chamada = frota = colapso = true;
         const res = e.resolvida.resultado;
         if (!res.acertou) {
@@ -498,8 +502,11 @@ export function telaJogo(container) {
     if (motivo === 'expediente') {
       salvar('concluiu_dia_1', true);
       atualizarEstado({ partida: registrarDia(estado.partida ?? novaPartida(dia), dia, exp, montado) });
+      registrar(eventoFimDoDia(dia, estado.partida?.dias[dia], estado.partida?.adaptacaoPct?.[dia]));
+      salvarPonto('relatorio');
       window.setTimeout(() => irPara('relatorio', dados), 1200);
     } else {
+      registrar(eventoColapso(dia, dados.hora));
       window.setTimeout(() => irPara('demitido', dados), 1200);
     }
   }

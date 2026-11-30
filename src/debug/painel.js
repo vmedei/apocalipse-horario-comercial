@@ -7,7 +7,11 @@ import { estado, parametros, atualizarEstado, apagarSalvos } from '../estado.js'
 import { textoVersao } from '../versao.js';
 import { ouvir, emitir } from '../eventos.js';
 import { irPara } from '../roteador.js';
-import { chamadasDoDia } from '../dados/chamadas.js';
+import { chamadasDoDia, DIAS } from '../dados/chamadas.js';
+import { partidaSimulada } from '../sistemas/simulacao.js';
+import { codigoDeSessao } from '../sistemas/telemetria.js';
+import investimentos from '../dados/investimentos.json';
+import orgaos from '../dados/orgaos.json';
 import { iniciarDia } from '../fluxo.js';
 
 export function instalarPainelDebug() {
@@ -74,6 +78,28 @@ export function instalarPainelDebug() {
       seletorDia,
       el('button', { type: 'button', texto: 'Ir (jornal da manhã)', aoClicar: () => iniciarDia(Number(seletorDia.value)) })
     ]),
+    el('p', { class: 'debug-rotulo', texto: 'Semana simulada → final' }),
+    el('div', { class: 'debug-linha' },
+      /** @type {const} */ (['adaptar', 'responder']).map((estrategia) =>
+        el('button', {
+          type: 'button',
+          texto: estrategia === 'adaptar' ? 'Com obras' : 'Só veículos',
+          aoClicar: () => {
+            const partida = partidaSimulada({
+              estrategia,
+              perfil: { atraso: 18, acertoPct: 85 },
+              semente: estado.semente,
+              dias: DIAS,
+              investimentos,
+              orgaos,
+              extra: { codigo: codigoDeSessao(Math.random), inicio: Date.now() - 25 * 60 * 1000 }
+            });
+            atualizarEstado({ partida, dia: 5 });
+            irPara('final');
+          }
+        })
+      )
+    ),
     el('p', { class: 'debug-rotulo', texto: 'Expediente' }),
     el('div', { class: 'debug-linha' }, [
       botaoGabarito,

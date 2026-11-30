@@ -69,7 +69,7 @@ export function telaRelatorio(container, dados) {
           el('div', { class: 'acoes-resultado' }, [
             dia < 5
               ? el('button', { type: 'button', class: 'botao-principal botao-largo', texto: 'Ir para investimentos →', aoClicar: () => irPara('investimentos', { dia }) })
-              : el('button', { type: 'button', class: 'botao-principal botao-largo', texto: 'Encerrar a semana →', aoClicar: () => irPara('semana') }),
+              : el('button', { type: 'button', class: 'botao-principal botao-largo', texto: 'Encerrar a semana →', aoClicar: () => irPara('final') }),
             el('button', { type: 'button', class: 'botao-secundario', texto: '☰ Menu', aoClicar: () => irPara('menu') })
           ])
         ])
