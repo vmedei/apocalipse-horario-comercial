@@ -83,7 +83,7 @@ describe('catálogo de perguntas', () => {
     expect(tipoDaPergunta(chamada, 'presos')).toBe('essencial');
     expect(tipoDaPergunta(chamada, 'quantos')).toBe('util');
     expect(tipoDaPergunta(chamada, 'fogo')).toBe('neutra');
-    expect(tipoDaPergunta(chamada, 'plano')).toBe('irrelevante');
+    expect(tipoDaPergunta(chamada, 'nome')).toBe('irrelevante');
     expect(tipoDaPergunta({ ...chamada, essenciais: ['nome'] }, 'nome')).toBe('essencial');
     expect(tipoDaPergunta({ ...chamada, uteis: ['nome'] }, 'nome')).toBe('util');
   });
@@ -119,9 +119,9 @@ describe('nota de triagem', () => {
   });
 
   it('pergunta desnecessária tira pontos e aparece no feedback', () => {
-    const n = pontuarTriagem(chamada, ['onde', 'confirmar', 'presos', 'agua', 'plano'], certo);
+    const n = pontuarTriagem(chamada, ['onde', 'confirmar', 'presos', 'agua', 'nome'], certo);
     expect(n.total).toBe(100 - BALANCO.triagem.penalidadeIrrelevante);
-    expect(n.desnecessarias).toEqual([perguntaDoCatalogo('plano').texto]);
+    expect(n.desnecessarias).toEqual([perguntaDoCatalogo('nome').texto]);
   });
 
   it('essenciais contam proporcionalmente e o endereço aproximado vale metade', () => {

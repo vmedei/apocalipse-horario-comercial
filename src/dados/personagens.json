@@ -4,8 +4,7 @@
     "descricao": "aposentado do Centro",
     "apelido": "Arlindo",
     "respostas": {
-      "nome": "Arlindo, minha filha. Arlindo Souza.",
-      "profissao": "Sou aposentado, minha filha. Fui carteiro."
+      "nome": "Arlindo, minha filha. Arlindo Souza."
     }
   },
   "juninho": {
@@ -22,12 +21,7 @@
       "agua": "Água? Só a da piscina! (gargalhada)",
       "fogo": "Fogo? (risadinha) ...tem, tem sim!",
       "violencia": "Tem um monstro! (risada)",
-      "confirmar": "É... é na rua... (cochicho: \"fala qualquer uma!\") ...da Alegria!",
-      "plano": "Plano? (risadinha) Meu plano é... tchau!",
-      "aluguel": "Sei lá, pergunta pra minha mãe!",
-      "celular": "Do telefone da cozinha! (risada)",
-      "profissao": "Profissão? (risadinha) Sou... astronauta!",
-      "primeira": "Primeira? (risadas) Não!"
+      "confirmar": "É... é na rua... (cochicho: \"fala qualquer uma!\") ...da Alegria!"
     }
   },
   "seu_ze": {
@@ -35,8 +29,7 @@
     "descricao": "agricultor da Serra Seca",
     "apelido": "Zé",
     "respostas": {
-      "nome": "Zé, do sítio. Seu Zé.",
-      "profissao": "Agricultor, a vida toda."
+      "nome": "Zé, do sítio. Seu Zé."
     }
   },
   "kelly": {
@@ -44,8 +37,7 @@
     "descricao": "dona de quiosque na orla",
     "apelido": "Kelly",
     "respostas": {
-      "nome": "Kelly, do quiosque 12!",
-      "profissao": "Tenho um quiosque na praia, ué."
+      "nome": "Kelly, do quiosque 12!"
     }
   },
   "vizinha_morro": {
@@ -53,8 +45,7 @@
     "descricao": "moradora do Morro da Vista",
     "apelido": "Cida",
     "respostas": {
-      "nome": "Cida. Dona Cida, do Morro.",
-      "profissao": "Costureira, meu filho."
+      "nome": "Cida. Dona Cida, do Morro."
     }
   },
   "turista": {
@@ -109,10 +100,7 @@
       "feridos": "Ferido só o orgulho do Batman! (risadas)",
       "quantos": "Eu e a galera! (gritaria ao fundo)",
       "confirmar": "Rua das Flores, mil e quinhentos... ou dois mil, sei lá! (risadas)",
-      "adulto": "Sou de maior, sou! (risadas)",
-      "profissao": "Influenciador! (gargalhada)",
-      "celular": "Celular do meu brother! (risadas)",
-      "primeira": "Primeira? Primeira hoje! (risadas)"
+      "adulto": "Sou de maior, sou! (risadas)"
     }
   }
 }

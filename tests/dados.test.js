@@ -120,6 +120,14 @@ describe('conteúdo das chamadas', () => {
     }
   });
 
+  it('toda pergunta do catálogo (fora o endereço) é essencial em alguma chamada', () => {
+    const essenciais = new Set(todas.flatMap((c) => c.essenciais));
+    for (const p of catalogo.perguntas) {
+      if (p.id === 'onde' || p.id === 'confirmar') continue;
+      expect(essenciais.has(p.id), p.id).toBe(true);
+    }
+  });
+
   it('personagens só respondem perguntas do catálogo', () => {
     const ids = catalogo.perguntas.map((p) => p.id);
     for (const [nome, p] of Object.entries(personagens)) {

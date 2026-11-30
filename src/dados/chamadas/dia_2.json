@@ -17,8 +17,7 @@
     "respostas": {
       "onde": "Quiosque 12, Praia do Sossego.",
       "feridos": "Não, o homem caído tropeçou na briga. Já levantou e quer bater no outro.",
-      "violencia": "Um deles pegou uma garrafa e tá ameaçando.",
-      "primeira": "Liguei semana passada, do furto, lembra?"
+      "violencia": "Um deles pegou uma garrafa e tá ameaçando."
     },
     "essenciais": [
       "feridos",
@@ -75,8 +74,7 @@
     "respostas": {
       "onde": "Na rua da... da padaria. Perto da casa da minha vó.",
       "respira": "Tá... tá roncando! (risada abafada) Ele tá dormindo no banco da praça!",
-      "adulto": "(cochicho ao fundo: \"desliga, desliga!\") ...tchau!",
-      "profissao": "Eu... eu sou da quarta série."
+      "adulto": "(cochicho ao fundo: \"desliga, desliga!\") ...tchau!"
     },
     "essenciais": [
       "respira",
@@ -189,8 +187,7 @@
     "respostas": {
       "onde": "Quilômetro 6 da estrada da Serra Seca.",
       "feridos": "Ninguém, mas os carros passam rápido e quase bateram.",
-      "animal": "Três bois do vizinho. A cerca caiu.",
-      "primeira": "Liguei ontem, da Mimosa!"
+      "animal": "Três bois do vizinho. A cerca caiu."
     },
     "essenciais": [
       "animal",

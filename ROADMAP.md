@@ -301,7 +301,7 @@ Campos:
 - `tempo_limite` são segundos reais antes de a chamada "estourar".
 - `trote: true` exige `orgao_correto: null`.
 - `mitigada_por` é o id de um investimento que reduz ou elimina esta chamada.
-- As perguntas não ficam na chamada: vêm do **catálogo** `perguntas.json` (seção 6.3.1), igual para toda ligação. A chamada só diz como responde (`respostas`, por id do catálogo) e quais perguntas são `essenciais` para ela (revelam o órgão, a gravidade ou o trote). `uteis` é opcional, para uma pergunta de cadastro que nesta chamada ajuda.
+- As perguntas não ficam na chamada: vêm do **catálogo** `perguntas.json` (seção 6.3.1), igual para toda ligação. A chamada só diz como responde (`respostas`, por id do catálogo) e quais perguntas são `essenciais` para ela (revelam o órgão, a gravidade ou o trote). `uteis` é opcional, para uma pergunta normalmente irrelevante que nesta chamada ajuda.
 - Toda chamada responde `onde`. `endereco_vago: true` faz essa resposta ser aproximada e exige uma resposta para `confirmar`.
 - Pergunta do catálogo sem resposta na chamada recebe a resposta do personagem (`respostas`, ou `respostas_trote` em trotes, em `personagens.json`) ou uma resposta padrão do catálogo. Por isso, a chamada precisa responder toda pergunta cujo padrão contradiria a cena (por exemplo, `agua` numa enchente).
 
@@ -312,13 +312,14 @@ Campos:
   "perguntas": [
     { "id": "onde",      "grupo": "local", "texto": "Onde é a ocorrência?", "curto": "Onde é?", "rotulo": "Local", "padrao": ["Aqui, moço! Manda alguém!"] },
     { "id": "confirmar", "grupo": "local", "requer": "onde", "texto": "Pode confirmar a rua e o número, ou um ponto de referência?", "curto": "Confirmar endereço", "rotulo": "Referência", "padrao": ["É isso mesmo que eu falei."] },
-    { "id": "plano",     "grupo": "situacao", "irrelevante": true, "texto": "Tem plano de saúde?", "curto": "Plano de saúde?", "rotulo": "Plano de saúde", "padrao": ["Plano? Tem não... precisa?"] }
+    { "id": "nome",      "grupo": "quem_liga", "irrelevante": true, "texto": "Qual o seu nome, para retorno?", "curto": "Nome?", "rotulo": "Nome", "padrao": ["Anota depois, moço. Manda alguém!"] }
   ]
 }
 ```
-- São 20 perguntas em 4 grupos: local, situação (o que acontece, feridos, consciência, presos, quantas pessoas), riscos (fogo, água, estrutura, fios, agressor, animal) e quem liga (adulto, nome). Cada grupo mistura perguntas de cadastro que parecem úteis mas não ajudam (`irrelevante: true`): imóvel próprio, plano de saúde, celular ou fixo, profissão, já ligou antes.
+- São 15 perguntas em 4 grupos: local (onde, confirmar endereço), situação (o que acontece, feridos, consciência, presos, quantas pessoas), riscos (fogo, água, estrutura, fios, agressor, animal) e quem liga (adulto, nome). Só fica no catálogo pergunta que é essencial em pelo menos uma chamada.
+- "Nome?" é `irrelevante: true`: na maioria das ligações gasta tempo e tira pontos, mas entrega o trote do dia 5. As perguntas de cadastro que nunca eram essenciais (imóvel próprio, plano de saúde, celular ou fixo, profissão, já ligou antes) saíram depois dos testes de jogo.
 - `curto` é o texto do botão; `texto` aparece na transcrição; `rotulo` é o campo na ficha; `requer` esconde a pergunta até outra ser feita.
-- Tipo de cada pergunta numa chamada: `endereco` (onde), `endereco_confirmar` (confirmar, se o endereço é vago), `essencial`, `util` (a chamada responde, mas não decide), `neutra` (a chamada não responde: só gasta tempo) ou `irrelevante` (cadastro: gasta tempo e tira pontos).
+- Tipo de cada pergunta numa chamada: `endereco` (onde), `endereco_confirmar` (confirmar, se o endereço é vago), `essencial`, `util` (a chamada responde, mas não decide), `neutra` (a chamada não responde: só gasta tempo) ou `irrelevante` (gasta tempo e tira pontos).
 
 ### 6.4 `investimentos.json`
 ```json

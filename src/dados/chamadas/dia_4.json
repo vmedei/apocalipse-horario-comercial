@@ -18,8 +18,7 @@
       "onde": "Sítio Boa Esperança, Serra Seca.",
       "o_que": "O poço secou de vez. Faz três dias que a família toda tá sem água.",
       "feridos": "Ainda não. Mas tem três crianças pequenas aqui.",
-      "agua": "Água? Quem dera. Nem uma gota.",
-      "primeira": "Essa semana? Já perdi a conta."
+      "agua": "Água? Quem dera. Nem uma gota."
     },
     "essenciais": [
       "o_que",
@@ -74,8 +73,7 @@
     "respostas": {
       "onde": "Na rua do lado da minha. (cochicho)",
       "fogo": "Fogo... é... é a churrasqueira dele! (gargalhada ao fundo)",
-      "adulto": "...(risadinha) Não. Tchau!",
-      "profissao": "Bombeiro! Igual a vocês! (gargalhada)"
+      "adulto": "...(risadinha) Não. Tchau!"
     },
     "essenciais": [
       "fogo",
@@ -248,8 +246,7 @@
     "respostas": {
       "onde": "Posto 3, Praia do Sossego.",
       "respira": "Acordou, mas tá confuso e vomitando.",
-      "agua": "Não, nem entrou no mar. Ficou no sol, tá 41 graus na areia.",
-      "profissao": "Guarda-vidas, ué. Do posto 3."
+      "agua": "Não, nem entrou no mar. Ficou no sol, tá 41 graus na areia."
     },
     "essenciais": [
       "respira",
@@ -277,8 +274,7 @@
     "respostas": {
       "onde": "Beco 3, o terreno ao lado da minha casa.",
       "quantos": "Todo mundo em casa, e as crianças.",
-      "fogo": "Tem! O capim seco tá levando as chamas para o muro das casas!",
-      "primeira": "Esta semana já é a terceira vez, meu filho."
+      "fogo": "Tem! O capim seco tá levando as chamas para o muro das casas!"
     },
     "essenciais": [
       "fogo"
@@ -420,8 +416,7 @@
     "respostas": {
       "onde": "Escola Municipal Porto Ameno, Rua das Flores.",
       "feridos": "Três alunos estão com tontura e vômito. A sala tá 38 graus e o ventilador quebrou.",
-      "quantos": "Outros reclamam de dor de cabeça. São trinta na sala.",
-      "profissao": "Professora, ué. Da Escola Municipal."
+      "quantos": "Outros reclamam de dor de cabeça. São trinta na sala."
     },
     "essenciais": [
       "feridos"

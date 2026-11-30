@@ -41,18 +41,6 @@
       ]
     },
     {
-      "id": "aluguel",
-      "grupo": "local",
-      "irrelevante": true,
-      "texto": "O imóvel é próprio ou alugado?",
-      "curto": "Imóvel próprio?",
-      "rotulo": "Imóvel",
-      "padrao": [
-        "Alugado... por que isso agora?!",
-        "Próprio. Mas o que isso tem a ver?"
-      ]
-    },
-    {
       "id": "o_que",
       "grupo": "situacao",
       "texto": "O que está acontecendo agora?",
@@ -105,18 +93,6 @@
       "padrao": [
         "Não sei dizer direito, moço.",
         "Sei lá... umas poucas."
-      ]
-    },
-    {
-      "id": "plano",
-      "grupo": "situacao",
-      "irrelevante": true,
-      "texto": "Tem plano de saúde?",
-      "curto": "Plano de saúde?",
-      "rotulo": "Plano de saúde",
-      "padrao": [
-        "Plano? Tem não... precisa?",
-        "Tem, mas isso importa agora?"
       ]
     },
     {
@@ -206,42 +182,6 @@
       "padrao": [
         "Anota depois, moço. Manda alguém!",
         "Precisa disso agora?"
-      ]
-    },
-    {
-      "id": "celular",
-      "grupo": "quem_liga",
-      "irrelevante": true,
-      "texto": "Está ligando de celular ou de telefone fixo?",
-      "curto": "Celular ou fixo?",
-      "rotulo": "Telefone",
-      "padrao": [
-        "Celular. Por quê?",
-        "Do celular... isso importa?"
-      ]
-    },
-    {
-      "id": "profissao",
-      "grupo": "quem_liga",
-      "irrelevante": true,
-      "texto": "Qual é a sua profissão?",
-      "curto": "Profissão?",
-      "rotulo": "Profissão",
-      "padrao": [
-        "Como assim? Isso importa agora?",
-        "Trabalho com vendas... mas e a emergência?"
-      ]
-    },
-    {
-      "id": "primeira",
-      "grupo": "quem_liga",
-      "irrelevante": true,
-      "texto": "Já ligou para a central antes?",
-      "curto": "Já ligou antes?",
-      "rotulo": "Ligações anteriores",
-      "padrao": [
-        "Não, é a primeira vez.",
-        "Nunca precisei... até hoje."
       ]
     }
   ]
