@@ -28,6 +28,11 @@
       "texto": "Leia com calma o que a pessoa diz. O tom do murmúrio também dá pista."
     },
     {
+      "alvo": ".tempo-linha",
+      "aba": "chamada",
+      "texto": "A ligação tem tempo máximo: quando a barra acaba, a pessoa desliga. Se chegar algo mais urgente, ponha esta em espera (ou clique na outra, na fila). As perguntas feitas ficam guardadas."
+    },
+    {
       "alvo": ".perguntas",
       "aba": "chamada",
       "texto": "Estas são as perguntas da central, as mesmas para toda ligação. Cada resposta leva um tempinho, então escolha: primeiro o endereço, depois o que ajuda a decidir quem mandar. Pergunta à toa gasta tempo e tira pontos."
@@ -40,7 +45,7 @@
     {
       "alvo": ".grade-despacho",
       "aba": "chamada",
-      "texto": "Aí você decide para quem mandar: Polícia (190), SAMU (192), Bombeiros (193) ou Defesa Civil (199)."
+      "texto": "Aí você decide para quem mandar: Polícia (190), SAMU (192), Bombeiros (193) ou Defesa Civil (199). Cada órgão tem só um veículo: se ele estiver na rua, a ocorrência espera o próximo que voltar e você já pode atender outra."
     },
     {
       "alvo": ".botao-trote",

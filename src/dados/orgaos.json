@@ -3,19 +3,19 @@
     "id": "190",
     "nome": "Polícia",
     "veiculo": "viatura",
-    "frota_inicial": 3
+    "frota_inicial": 1
   },
   {
     "id": "192",
     "nome": "SAMU",
     "veiculo": "ambulância",
-    "frota_inicial": 2
+    "frota_inicial": 1
   },
   {
     "id": "193",
     "nome": "Bombeiros",
     "veiculo": "caminhão",
-    "frota_inicial": 2
+    "frota_inicial": 1
   },
   {
     "id": "199",

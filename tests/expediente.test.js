@@ -6,11 +6,14 @@ import {
   perguntar,
   despachar,
   livres,
+  porEmEspera,
+  emLinhaAgora,
   resumoDoDia
 } from '../src/sistemas/expediente.js';
 import { segundosDeHora, horaDoJogo, textoDuracao } from '../src/sistemas/relogio.js';
 import { intervalosEstourados, cobrancaDeEspera } from '../src/sistemas/fila.js';
 import { progressoTrajeto } from '../src/sistemas/frota.js';
+import { jogarDiaSimulado } from '../src/sistemas/simulacao.js';
 import { BALANCO } from '../src/config/balanco.js';
 import orgaos from '../src/dados/orgaos.json';
 import dia1 from '../src/dados/chamadas/dia_1.json';
@@ -112,12 +115,13 @@ describe('expediente', () => {
     let { exp } = rodar(novo(), 11);
     ({ exp } = atender(exp, 'd1_arlindo_gato'));
     exp = triar(exp);
-    expect(livres(exp, '193')).toBe(2);
+    const frota = orgaos.find((o) => o.id === '193').frota_inicial;
+    expect(livres(exp, '193')).toBe(frota);
     ({ exp } = despachar(exp, '193'));
-    expect(livres(exp, '193')).toBe(1);
+    expect(livres(exp, '193')).toBe(frota - 1);
     expect(exp.resolvidas[0].resultado.acertou).toBe(true);
     const { exp: depois, eventos } = rodar(exp, BALANCO.tempoMissaoSegundos + 1);
-    expect(livres(depois, '193')).toBe(2);
+    expect(livres(depois, '193')).toBe(frota);
     expect(eventos.some((e) => e.tipo === 'veiculo_voltou')).toBe(true);
   });
 
@@ -125,10 +129,15 @@ describe('expediente', () => {
     let { exp } = rodar(novo(), 11);
     ({ exp } = atender(exp, 'd1_arlindo_gato'));
     exp = { ...exp, missoes: [{ orgao: '199', bairro: 'centro', inicio: 0, fim: 999 }] };
-    expect(despachar(exp, '199').erro).toBe('sem_veiculo');
+    // Sem veículo livre, a ocorrência fica aguardando (não é recusada).
+    const semVeiculo = despachar(exp, '199');
+    expect(semVeiculo.erro).toBeUndefined();
+    expect(semVeiculo.exp.aguardando).toHaveLength(1);
+    expect(semVeiculo.exp.missoes).toHaveLength(1);
     const r = despachar(exp, 'trote');
     expect(r.erro).toBeUndefined();
     expect(r.exp.missoes).toHaveLength(1);
+    expect(r.exp.aguardando).toHaveLength(0);
   });
 
   it('quem não atende ninguém é demitido', () => {
@@ -186,7 +195,8 @@ describe('dificuldade adaptativa', () => {
     expect(r.map((c) => c.chegaEm)).toEqual([110, 150]);
   });
   it('no expediente adaptativo, quem acerta tudo recebe as chamadas mais cedo', () => {
-    let exp = criarExpediente({ chamadas: DIAS[4], orgaos, adaptativo: true });
+    // Com frota folgada: o ritmo só acelera quando não há ocorrência esperando veículo.
+    let exp = criarExpediente({ chamadas: DIAS[4], orgaos, adaptativo: true, frotaExtra: { 190: 4, 192: 4, 193: 4, 199: 4 } });
     const original = exp.pendentes.at(-1).chegaEm;
     let mudou = false;
     for (let t = 0; t < 200 && !exp.fim; t += 0.5) {
@@ -207,6 +217,46 @@ describe('dificuldade adaptativa', () => {
     expect(exp.ritmo).toBeLessThan(1);
     if (exp.pendentes.length) expect(exp.pendentes.at(-1).chegaEm).toBeLessThan(original);
   });
+  it('sem veículo livre, a ocorrência aguarda e o veículo sai sozinho quando volta', () => {
+    let { exp } = rodar(novo(), 11);
+    ({ exp } = atender(exp, 'd1_arlindo_gato'));
+    const ocupado = { orgao: '193', bairro: 'centro', inicio: 0, fim: exp.tempo + 5 };
+    exp = { ...exp, missoes: Array.from({ length: exp.frotaTotal['193'] }, () => ocupado) };
+    const r = despachar(exp, '193');
+    expect(r.eventos.some((e) => e.tipo === 'aguardando_veiculo')).toBe(true);
+    expect(r.exp.resolvidas[0].aguardouVeiculo).toBe(true);
+    const depois = rodar(r.exp, 6);
+    expect(depois.exp.aguardando).toHaveLength(0);
+    const partiu = depois.eventos.find((e) => e.tipo === 'veiculo_partiu');
+    expect(partiu?.chamada.id).toBe('d1_arlindo_gato');
+    expect(partiu.aguardou).toBeGreaterThan(4);
+  });
+
+  it('pôr em espera devolve a chamada à fila com as perguntas e o tempo em linha', () => {
+    let { exp } = rodar(novo(), 11);
+    ({ exp } = atender(exp, 'd1_arlindo_gato'));
+    ({ exp } = perguntar(exp, 'onde'));
+    ({ exp } = rodar(exp, 5));
+    ({ exp } = porEmEspera(exp));
+    expect(exp.ativa).toBeNull();
+    const item = exp.fila.find((i) => i.chamada.id === 'd1_arlindo_gato');
+    expect(item).toMatchObject({ emEspera: true, perguntas: ['onde'] });
+    expect(item.emLinha).toBeCloseTo(5);
+    ({ exp } = atender(exp, 'd1_arlindo_gato'));
+    expect(exp.ativa.perguntas).toEqual(['onde']);
+    expect(emLinhaAgora(exp.ativa, exp.tempo)).toBeCloseTo(5);
+  });
+
+  it('passou do tempo máximo em linha, a pessoa desliga e o Colapso sobe', () => {
+    let { exp } = rodar(novo(), 11);
+    ({ exp } = atender(exp, 'd1_arlindo_gato'));
+    const r = rodar(exp, BALANCO.tempoMaximoLinhaSegundos + 0.5);
+    expect(r.eventos.some((e) => e.tipo === 'ligacao_caiu')).toBe(true);
+    expect(r.exp.ativa).toBeNull();
+    expect(r.exp.naoAtendidas.at(-1)).toMatchObject({ desligou: true });
+    expect(resumoDoDia(r.exp).desligaram).toBe(1);
+  });
+
   it('a semente muda pouco os horários e é repetível', () => {
     const a = criarExpediente({ chamadas: dia1, orgaos, semente: 42 }).pendentes.map((c) => c.chegaEm);
     const b = criarExpediente({ chamadas: dia1, orgaos, semente: 42 }).pendentes.map((c) => c.chegaEm);
@@ -254,9 +304,9 @@ describe('partida e jornais', () => {
     expect(escolherJornal(jornais, 2, 'manha', ['colapso_alto']).turno).toBe('manha');
   });
 
-  it('jogando perfeito, todos os dias terminam sem colapso', () => {
-    DIAS.forEach((dia, i) => {
-      const exp = jogarDia(dia, certo);
+  it('com 1 veículo por órgão e sem investir, quem joga bem passa dos dias 1 a 3', () => {
+    DIAS.slice(0, 3).forEach((dia, i) => {
+      const exp = jogarDiaSimulado(dia, orgaos, {}, { atraso: 14, acertoPct: 100 }, 7 + i);
       expect(exp.fim, `dia ${i + 1}`).toBe('expediente');
     });
   });

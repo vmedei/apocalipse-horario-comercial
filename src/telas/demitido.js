@@ -41,6 +41,8 @@ export function resumoEmLista(r) {
     ...(r.triagemMedia !== undefined ? item('Nota média da triagem', `${r.triagemMedia}/100`) : []),
     ...(r.enderecoPct !== undefined ? item('Endereços confirmados', `${r.enderecoPct}%`) : []),
     ...item('Ficaram sem atendimento', String(r.naoAtendidas)),
+    ...(r.desligaram ? item('Desligaram (tempo em linha)', String(r.desligaram)) : []),
+    ...(r.aguardaramVeiculo !== undefined ? item('Esperaram veículo', String(r.aguardaramVeiculo)) : []),
     ...item('Espera média na fila', textoDuracao(r.esperaMedia)),
     ...item('Colapso máximo', `${Math.round(r.colapsoMax)}%`)
   ]);

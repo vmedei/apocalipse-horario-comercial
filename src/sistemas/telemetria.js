@@ -20,6 +20,7 @@ export const COLUNAS = Object.freeze([
   'acertou',
   'foi_trote',
   'marcou_trote',
+  'aguardou_veiculo',
   'acerto_pct',
   'tempo_medio',
   'atendidas',
@@ -69,8 +70,14 @@ export function eventoChamada(dia, r) {
     orgao_correto: r.chamada.orgao_correto ?? 'trote',
     acertou: Boolean(r.resultado.acertou),
     foi_trote: Boolean(r.chamada.trote),
-    marcou_trote: r.escolha === 'trote'
+    marcou_trote: r.escolha === 'trote',
+    aguardou_veiculo: Boolean(r.aguardouVeiculo)
   };
+}
+
+/** A pessoa desligou por passar do tempo máximo em linha. */
+export function eventoLigacaoCaiu(dia, chamada) {
+  return { registro: 'ligacao_caiu', dia, id: chamada.id, evento: chamada.evento ?? '', foi_trote: Boolean(chamada.trote) };
 }
 
 /**

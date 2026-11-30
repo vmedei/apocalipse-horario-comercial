@@ -16,7 +16,7 @@ export const BALANCO = Object.freeze({
   tempoMissaoSegundos: 40,
 
   // Orçamento (em milhares de reais)
-  orcamentoPorDia: 300,
+  orcamentoPorDia: 200,
 
   // Medidor de Colapso (0 a 100)
   colapso: Object.freeze({
@@ -27,8 +27,12 @@ export const BALANCO = Object.freeze({
     viaturaEmTrote: 5,
     realComoTrotePorGravidade: 15,
     acerto: -5,
-    fimDoDia: -30
+    fimDoDia: -30,
+    ligacaoCaiuPorGravidade: 5 // a pessoa desligou por passar do tempo máximo em linha
   }),
+
+  // Atendimento
+  tempoMaximoLinhaSegundos: 45, // depois disso a pessoa desliga (o tempo em espera não conta)
 
   // Triagem (perguntas e endereço)
   triagem: Object.freeze({

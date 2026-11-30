@@ -870,3 +870,79 @@ body.dia-5:not(.sem-piscar) .tela-jogo::after {
   font-style: italic;
   opacity: 0.75;
 }
+
+/* ---------- Frota curta: tempo em linha, espera e aguardando veículo ---------- */
+
+.tempo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--cor-borda-suave);
+  border-radius: var(--raio);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempo-linha progress {
+  flex: 1 1 6rem;
+  height: 0.6rem;
+  accent-color: var(--cor-texto-suave);
+}
+
+.tempo-linha.acabando {
+  border-color: var(--cor-perigo);
+  color: var(--cor-perigo);
+  font-weight: 700;
+}
+
+.tempo-linha.acabando progress {
+  accent-color: var(--cor-perigo);
+}
+
+.botao-espera {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.cartao-chamada.em-espera {
+  border-style: dashed;
+}
+
+.marca-espera {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.bloco-aguardando {
+  margin-top: 1rem;
+}
+
+.lista-aguardando {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-aguardando {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.5rem 0.65rem;
+  border: 2px dotted var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie-suave);
+  font-size: 0.9rem;
+}
+
+.botao-orgao.sem-veiculo {
+  border-style: dashed;
+}
+
+.fila-orgao {
+  font-weight: 700;
+}

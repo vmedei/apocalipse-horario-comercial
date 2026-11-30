@@ -17,6 +17,9 @@ import {
   perguntar,
   respondendo,
   despachar,
+  porEmEspera,
+  tempoRestanteEmLinha,
+  aguardandoDoOrgao,
   livres,
   resumoDoDia,
   definirColapso,
@@ -31,10 +34,11 @@ import dicas from '../dados/dicas_socorro.json';
 import tutorialPassos from '../dados/tutorial.json';
 import escritorio from '../dados/escritorio.json';
 import { chamadasDoDia } from '../dados/chamadas.js';
+import { BALANCO } from '../config/balanco.js';
 import { registrarDia, novaPartida } from '../sistemas/partida.js';
 import { adaptacoesAtivas, frotaExtra } from '../sistemas/orcamento.js';
 import { montarDia } from '../sistemas/dia.js';
-import { eventoChamada, eventoColapso, eventoFimDoDia } from '../sistemas/telemetria.js';
+import { eventoChamada, eventoColapso, eventoFimDoDia, eventoLigacaoCaiu } from '../sistemas/telemetria.js';
 import { registrar } from '../telemetria.js';
 import { salvarPonto } from '../salvamento.js';
 import investimentos from '../dados/investimentos.json';
@@ -65,6 +69,7 @@ export function telaJogo(container) {
   let rafId = 0;
   let anterior = performance.now();
   let estourouAlguma = false;
+  let avisouSemVeiculo = false;
   let temporizadorDica = 0;
 
   const nomeBairro = (id) => bairros.find((b) => b.id === id)?.nome ?? id;
@@ -115,7 +120,10 @@ export function telaJogo(container) {
   const tituloFila = el('h2', { class: 'rotulo-coluna', id: 'titulo-fila', texto: 'Fila de chamadas (0)' });
   const listaFila = el('ol', { class: 'lista-fila', 'aria-live': 'polite', 'aria-relevant': 'additions' });
   const filaVazia = el('p', { class: 'nota', texto: 'Nenhuma ligação esperando.' });
-  const fila = el('section', { class: 'coluna fila', id: 'aba-fila', 'aria-labelledby': 'titulo-fila' }, [tituloFila, listaFila, filaVazia]);
+  const tituloAguardando = el('h2', { class: 'rotulo-coluna', id: 'titulo-aguardando', texto: 'Aguardando veículo' });
+  const listaAguardando = el('ol', { class: 'lista-aguardando', 'aria-live': 'polite' });
+  const blocoAguardando = el('div', { class: 'bloco-aguardando', hidden: true }, [tituloAguardando, listaAguardando]);
+  const fila = el('section', { class: 'coluna fila', id: 'aba-fila', 'aria-labelledby': 'titulo-fila' }, [tituloFila, listaFila, filaVazia, blocoAguardando]);
 
   const painelChamada = el('div', { class: 'conteudo-chamada' });
   const chamadaAtiva = el('section', { class: 'coluna chamada-ativa', id: 'aba-chamada', 'aria-labelledby': 'titulo-chamada' }, [
@@ -202,14 +210,15 @@ export function telaJogo(container) {
         const espera = el('span', { class: 'espera' });
         textosEspera.set(c.id, espera);
         const estourou = exp.tempo - item.chegouEm > c.tempo_limite;
+        // Com uma chamada em linha, clicar em outra põe a atual em espera e troca.
+        const acao = exp.ativa ? 'Pôr a atual em espera e atender' : item.emEspera ? 'Retomar' : 'Atender';
         return el('li', {}, [
           el(
             'button',
             {
               type: 'button',
-              class: estourou ? 'cartao-chamada estourou' : 'cartao-chamada',
-              disabled: Boolean(exp.ativa),
-              'aria-label': `Atender: ${c.titulo_fila}, ${nomeBairro(c.bairro)}${estourou ? ', esperando demais' : ''}`,
+              class: ['cartao-chamada', estourou ? 'estourou' : '', item.emEspera ? 'em-espera' : ''].filter(Boolean).join(' '),
+              'aria-label': `${acao}: ${c.titulo_fila}, ${nomeBairro(c.bairro)}${item.emEspera ? ', em espera' : ''}${estourou ? ', esperando demais' : ''}`,
               aoClicar: () => atenderChamada(c.id)
             },
             [
@@ -217,6 +226,9 @@ export function telaJogo(container) {
               el('span', { class: 'texto-cartao' }, [
                 el('strong', { texto: c.titulo_fila }),
                 el('span', { class: 'suave', texto: nomeBairro(c.bairro) }),
+                item.emEspera
+                  ? el('span', { class: 'marca-espera', texto: `⏸ em espera · ${item.perguntas?.length ?? 0} ${item.perguntas?.length === 1 ? 'pergunta feita' : 'perguntas feitas'}` })
+                  : null,
                 espera,
                 estado.gabarito ? el('span', { class: 'gabarito', texto: `gabarito: ${c.trote ? 'trote' : c.orgao_correto}` }) : null
               ])
@@ -225,10 +237,44 @@ export function telaJogo(container) {
         ]);
       })
     );
+    desenharAguardando();
     atualizarEsperas();
   }
 
+  /** @type {Map<string, HTMLElement>} */
+  const textosAguardando = new Map();
+
+  function desenharAguardando() {
+    textosAguardando.clear();
+    const lista = exp.aguardando ?? [];
+    blocoAguardando.hidden = lista.length === 0;
+    tituloAguardando.textContent = `Aguardando veículo (${lista.length})`;
+    listaAguardando.replaceChildren(
+      ...lista.map((a) => {
+        const o = orgaos.find((x) => x.id === a.orgao);
+        const tempo = el('span', { class: 'espera' });
+        textosAguardando.set(a.chamada.id, tempo);
+        return el('li', { class: 'item-aguardando' }, [
+          el('span', { class: 'icone-cartao', 'aria-hidden': 'true', texto: iconeOrgao(a.orgao) }),
+          el('span', { class: 'texto-cartao' }, [
+            el('strong', { texto: a.chamada.titulo_fila }),
+            el('span', { class: 'suave', texto: `${a.orgao} · ${o?.veiculo ?? 'veículo'} a caminho assim que voltar` }),
+            tempo
+          ])
+        ]);
+      })
+    );
+  }
+
   function atualizarEsperas() {
+    for (const a of exp.aguardando ?? []) {
+      const span = textosAguardando.get(a.chamada.id);
+      if (!span) continue;
+      const desde = exp.tempo - a.chegouEm;
+      const estourou = desde > a.chamada.tempo_limite;
+      const texto = `${estourou ? '⚠ ' : ''}sem socorro há ${textoDuracao(desde)}`;
+      if (span.textContent !== texto) span.textContent = texto;
+    }
     for (const item of exp.fila) {
       const span = textosEspera.get(item.chamada.id);
       if (!span) continue;
@@ -245,10 +291,13 @@ export function telaJogo(container) {
     listaFrota.replaceChildren(
       ...orgaos.map((o) => {
         const n = livres(exp, o.id);
-        return el('li', { class: n === 0 ? 'etiqueta esgotado' : 'etiqueta', title: `${o.nome}: ${n} de ${o.frota_inicial} livres` }, [
+        const total = exp.frotaTotal[o.id] ?? o.frota_inicial;
+        const esperando = aguardandoDoOrgao(exp, o.id).length;
+        return el('li', { class: n === 0 ? 'etiqueta esgotado' : 'etiqueta', title: `${o.nome}: ${n} de ${total} livres${esperando ? `, ${esperando} aguardando` : ''}` }, [
           `${o.id} `,
           el('span', { 'aria-hidden': 'true', texto: iconeOrgao(o.id) }),
-          ` ${n}/${o.frota_inicial}`
+          ` ${n}/${total}`,
+          esperando ? el('span', { class: 'fila-orgao', texto: ` · ⏳${esperando}` }) : null
         ]);
       })
     );
@@ -264,7 +313,8 @@ export function telaJogo(container) {
     const ativa = exp.ativa;
     if (!ativa) {
       const blocos = [];
-      if (ultimo) blocos.push(feedbackDe(ultimo.resolvida));
+      if (ultimo?.resolvida) blocos.push(feedbackDe(ultimo.resolvida));
+      else if (ultimo?.caiu) blocos.push(avisoLigacaoCaiu(ultimo.caiu, ultimo.delta));
       if (exp.fila.length) {
         const maisAntiga = exp.fila[0];
         blocos.push(
@@ -333,6 +383,21 @@ export function telaJogo(container) {
 
     const endereco = estadoEndereco(c, ouvidas);
 
+    // Tempo máximo em linha: depois dele a pessoa desliga.
+    textoLinha = el('span', { class: 'texto-linha' });
+    barraLinha = el('progress', { max: String(BALANCO.tempoMaximoLinhaSegundos), value: '0', 'aria-hidden': 'true' });
+    const linha = el('div', { class: 'tempo-linha' }, [
+      textoLinha,
+      barraLinha,
+      el('button', {
+        type: 'button',
+        class: 'botao-secundario botao-espera',
+        texto: '⏸ Pôr em espera',
+        title: 'Devolve a ligação para a fila, com as perguntas já feitas, para você atender outra',
+        aoClicar: () => aplicar(porEmEspera(exp))
+      })
+    ]);
+
     const ficha = el(
       'dl',
       { class: 'ficha' },
@@ -355,6 +420,7 @@ export function telaJogo(container) {
           ])
         ])
       ]),
+      linha,
       transcricao,
       el('h3', { class: 'rotulo-coluna', texto: 'Perguntar' }),
       perguntas,
@@ -365,20 +431,21 @@ export function telaJogo(container) {
           { class: 'grade-despacho' },
           orgaos.map((o) => {
             const n = livres(exp, o.id);
+            const esperando = aguardandoDoOrgao(exp, o.id).length;
+            const situacao = n > 0 ? `${n} ${n === 1 ? 'livre' : 'livres'}` : `sem veículo · ${esperando ? `${esperando + 1}º da espera` : 'aguarda o próximo'}`;
             return el(
               'button',
               {
                 type: 'button',
-                class: 'botao-orgao',
+                class: n === 0 ? 'botao-orgao sem-veiculo' : 'botao-orgao',
                 'data-orgao': o.id,
-                disabled: n === 0,
-                'aria-label': n === 0 ? `${o.nome}, ${o.id}: sem veículo livre` : `Despachar para ${o.nome}, ${o.id}`,
+                'aria-label': n === 0 ? `Despachar para ${o.nome}, ${o.id}: sem veículo livre, a ocorrência aguarda o próximo` : `Despachar para ${o.nome}, ${o.id}`,
                 aoClicar: () => despacharPara(o.id)
               },
               [
                 el('span', { class: 'numero', texto: o.id }),
                 el('span', { class: 'nome-orgao', texto: o.nome }),
-                el('span', { class: 'livres-orgao', texto: n === 0 ? 'sem veículo' : `${n} ${n === 1 ? 'livre' : 'livres'}` })
+                el('span', { class: 'livres-orgao', texto: situacao })
               ]
             );
           })
@@ -390,6 +457,32 @@ export function telaJogo(container) {
       ficha
     );
     transcricao.scrollTop = transcricao.scrollHeight;
+    atualizarLinha();
+  }
+
+  /** @type {HTMLElement | null} */
+  let textoLinha = null;
+  /** @type {HTMLElement | null} */
+  let barraLinha = null;
+
+  function atualizarLinha() {
+    if (!exp.ativa || !textoLinha || !barraLinha) return;
+    const resta = tempoRestanteEmLinha(exp);
+    const acabando = resta <= BALANCO.tempoMaximoLinhaSegundos * 0.25;
+    const texto = `${acabando ? '⚠ ' : '📞 '}tempo em linha: ${textoDuracao(resta)}${acabando ? ' · a pessoa vai desligar' : ''}`;
+    if (textoLinha.textContent !== texto) textoLinha.textContent = texto;
+    barraLinha.setAttribute('value', String(resta));
+    const caixa = textoLinha.parentElement;
+    if (caixa && acabando !== caixa.classList.contains('acabando')) caixa.classList.toggle('acabando', acabando);
+  }
+
+  function avisoLigacaoCaiu(chamada, delta) {
+    return el('div', { class: 'feedback erro', role: 'alert' }, [
+      el('p', { class: 'titulo-feedback' }, [el('span', { class: 'icone-feedback', 'aria-hidden': 'true', texto: '📵' }), 'A pessoa desligou']),
+      el('p', { class: 'suave', texto: `${chamada.titulo_fila} · ${nomeBairro(chamada.bairro)}` }),
+      el('p', { texto: `A ligação passou de ${textoDuracao(BALANCO.tempoMaximoLinhaSegundos)} em linha. Pergunte o essencial e despache, ou ponha em espera para atender outra.` }),
+      delta ? el('p', { class: 'suave', texto: `Medidor de Colapso: +${delta}` }) : null
+    ]);
   }
 
   function feedbackDe(r) {
@@ -416,6 +509,9 @@ export function telaJogo(container) {
       r.deltaEndereco > 0
         ? el('p', { class: 'suave', texto: `Sem endereço confirmado, o veículo vai procurar o local: chega mais tarde e a ocorrência piora (+${r.deltaEndereco} no Colapso).` })
         : null,
+      r.aguardouVeiculo
+        ? el('p', { class: 'suave', texto: `⏳ Sem veículo livre: a ocorrência aguarda o próximo ${orgaos.find((o) => o.id === r.escolha)?.veiculo ?? 'veículo'} que voltar.` })
+        : null,
       el('p', { class: 'suave', texto: `Medidor de Colapso: ${sinal}` })
     ]);
   }
@@ -423,6 +519,8 @@ export function telaJogo(container) {
   // ---------- Ações do jogador ----------
 
   function atenderChamada(id) {
+    // Trocar de chamada: a que está em linha vai para a espera.
+    if (exp.ativa && exp.ativa.chamada.id !== id) aplicar(porEmEspera(exp));
     aplicar(atender(exp, id));
     mudarAba('chamada');
     if (!lerSalvo('tutorial_chamada_visto', false)) {
@@ -433,12 +531,7 @@ export function telaJogo(container) {
   }
 
   function despacharPara(escolha) {
-    const r = despachar(exp, escolha);
-    if (r.erro === 'sem_veiculo') {
-      dar('sem_veiculo');
-      return;
-    }
-    aplicar(r);
+    aplicar(despachar(exp, escolha));
   }
 
   // ---------- Eventos do expediente ----------
@@ -475,7 +568,21 @@ export function telaJogo(container) {
         }
       } else if (e.tipo === 'veiculo_partiu' || e.tipo === 'veiculo_voltou') {
         frota = true;
+        if (e.tipo === 'veiculo_partiu' && e.aguardou) fila = true;
         if (exp.ativa) chamada = true;
+      } else if (e.tipo === 'aguardando_veiculo') {
+        fila = frota = true;
+        if (!avisouSemVeiculo) {
+          avisouSemVeiculo = true;
+          dar('sem_veiculo');
+        }
+      } else if (e.tipo === 'chamada_em_espera') {
+        fila = chamada = true;
+      } else if (e.tipo === 'ligacao_caiu') {
+        ultimo = { caiu: e.chamada, delta: e.delta };
+        registrar(eventoLigacaoCaiu(dia, e.chamada));
+        fila = chamada = colapso = true;
+        dar('ligacao_caiu');
       } else if (e.tipo === 'colapso_mudou') {
         colapso = true;
       } else if (e.tipo === 'ritmo_mudou') {
@@ -531,6 +638,7 @@ export function telaJogo(container) {
     const hora = horaDoJogo(exp.tempo);
     if (relogio.textContent !== hora) relogio.textContent = hora;
     atualizarEsperas();
+    atualizarLinha();
     mapa.atualizar(exp);
     if (!encerrado) rafId = requestAnimationFrame(quadro);
   }
