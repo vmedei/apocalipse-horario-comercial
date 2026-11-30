@@ -323,23 +323,25 @@ Campos:
 ### 6.4 `investimentos.json`
 ```json
 [
-  { "id": "viatura_190",        "tipo": "responder", "nome": "+1 viatura (190)",          "custo": 60,  "libera_dia": 1,
-    "efeito": { "frota": { "190": 1 } } },
-  { "id": "arborizacao_centro", "tipo": "adaptar",   "nome": "Arborização no Centro",     "custo": 100, "libera_dia": 2,
-    "efeito": { "bairro": "centro", "eventos": ["ilha_calor", "insolacao"], "reducao": 0.5, "atraso_dias": 1 } },
-  { "id": "drenagem_beira_rio", "tipo": "adaptar",   "nome": "Drenagem na Beira-Rio",     "custo": 150, "libera_dia": 3,
-    "efeito": { "bairro": "centro", "eventos": ["alagamento", "enchente"], "reducao": 0.6, "atraso_dias": 1 } },
-  { "id": "alerta_sms_morro",   "tipo": "adaptar",   "nome": "Alerta por SMS no Morro",   "custo": 70,  "libera_dia": 3,
-    "efeito": { "bairro": "morro", "eventos": ["deslizamento"], "reducao_gravidade": 1, "atraso_dias": 0 } }
+  { "id": "viatura_190", "tipo": "responder", "nome": "+1 viatura (190)", "icone": "🚓", "custo": 60, "libera_dia": 2,
+    "descricao": "mais atendimentos de polícia", "efeito": { "frota": { "190": 1 } } },
+  { "id": "drenagem_beira_rio", "tipo": "adaptar", "nome": "Drenagem na Beira-Rio", "icone": "🕳️", "custo": 150, "libera_dia": 3,
+    "descricao": "menos alagamentos e enchentes", "efeito": { "reducao": 0.6, "atraso_dias": 1 } },
+  { "id": "alerta_sms_morro", "tipo": "adaptar", "nome": "Alerta por SMS no Morro", "icone": "📱", "custo": 70, "libera_dia": 3,
+    "descricao": "evacuação antecipada de deslizamentos", "efeito": { "reducao": 0.4, "reducao_gravidade": 1, "atraso_dias": 0 } }
 ]
 ```
+- `libera_dia` é o primeiro dia que pode ser **planejado** com o item. O planejamento acontece depois de cada dia, para o dia seguinte; por isso o primeiro é o do dia 2.
+- **Responder** é um reforço de veículo **só para o dia seguinte**: precisa ser comprado de novo a cada dia.
+- **Adaptar** é uma obra permanente. Vale a partir do dia planejado + `atraso_dias` e não pode ser comprada de novo. Uma obra que só ficaria pronta depois do dia 5 aparece como "não fica pronta a tempo".
+- Quem decide quais chamadas uma obra evita é o campo `mitigada_por` de cada chamada (seção 6.3), não o bairro.
 
-Lista completa a criar, por dia de liberação:
-- **Responder:** viaturas, ambulâncias, caminhões e equipes da Defesa Civil.
-- **Dia 2:** arborização, pontos de hidratação e abrigos climatizados.
-- **Dia 3:** drenagem e alerta por SMS.
-- **Dia 4:** brigadas de incêndio e cisternas.
-- **Dia 5:** barreira e contenção na orla.
+Lista completa (custos em R$ mil; orçamento de 300 por dia, que não acumula):
+- **Responder (desde o dia 2):** viatura 190 (60), ambulância 192 (80), caminhão 193 (90), equipe 199 (70).
+- **Dia 2:** pontos de hidratação na Orla (60), abrigos climatizados (90), arborização no Centro (100, obra de 1 dia).
+- **Dia 3:** drenagem na Beira-Rio (150, obra de 1 dia) e alerta por SMS no Morro (70).
+- **Dia 4:** brigada de incêndio (120) e cisternas na Serra Seca (80).
+- **Dia 5:** barreira e contenção na Orla (130).
 
 ### 6.5 `jornais.json`
 ```json
@@ -350,7 +352,7 @@ Lista completa a criar, por dia de liberação:
 ]
 ```
 
-Condições possíveis, em ordem de prioridade: `juninho_ignorado` (dia 5), `colapso_alto` (Colapso máximo ≥ 70), `acerto_baixo` (acerto < 60%), `acerto_alto` (acerto ≥ 85% com Colapso máximo < 40), e no Marco 5 `investiu_adaptacao` e `nao_investiu`. O jornal usa a primeira condição que tenha edição própria e, se nenhuma tiver, a padrão (sem `condicao`). Os limites ficam em `BALANCO.relatorio`.
+Condições possíveis, em ordem de prioridade: `juninho_ignorado` (dia 5), `colapso_alto` (Colapso máximo ≥ 70), `investiu_adaptacao` (alguma ocorrência evitada no dia), `nao_investiu` (do dia 3 em diante, sem nenhuma obra comprada), `acerto_baixo` (acerto < 60%) e `acerto_alto` (acerto ≥ 85% com Colapso máximo < 40). O jornal usa a primeira condição que tenha edição própria e, se nenhuma tiver, a padrão (sem `condicao`). Os limites ficam em `BALANCO.relatorio`.
 
 ### 6.6 `dicas_socorro.json`
 ```json
@@ -391,7 +393,7 @@ Todos os números ficam em `src/config/balanco.js` e são **valores de partida p
 | Fim do dia | −30 (a equipe descansa) |
 | Medidor chega a 100 | colapso: o jogador é "demitido" e pode repetir o dia |
 
-**Efeito da adaptação:** ao montar as chamadas de um dia, cada chamada com `mitigada_por` cujo investimento esteja ativo é removida com probabilidade `reducao`, ou tem a gravidade reduzida em `reducao_gravidade`. Cada remoção conta como **ocorrência evitada** e aparece no relatório. Os sorteios usam `aleatorio.js` com semente, para que a mesma semente gere sempre a mesma partida.
+**Efeito da adaptação:** ao montar as chamadas de um dia (`dia.js`), cada chamada com `mitigada_por` cujo investimento esteja ativo é removida com probabilidade `reducao`; se ficar, tem a gravidade reduzida em `reducao_gravidade`. Ligações de arco (a ligação real do Juninho) nunca são removidas. Cada remoção conta como **ocorrência evitada** e aparece no relatório e no jornal. Os sorteios usam `aleatorio.js` com semente (um sorteio por chamada, sempre), para que a mesma semente gere sempre a mesma partida.
 
 ### 7.1 Triagem (Marco 3.5)
 
@@ -612,11 +614,12 @@ O jogador precisa **investigar** antes de despachar: as falas iniciais ficam men
 **Pronto quando:** ao fim de cada dia aparecem o relatório com números reais da partida e um jornal coerente com o desempenho.
 
 ### Marco 5 · Investimentos e adaptação
-- [ ] `investimentos.js`: colunas **RESPONDER** e **ADAPTAR**, com custo, efeito em linguagem simples, itens bloqueados mostrando "libera no dia N" e saldo do orçamento.
-- [ ] Faixa **"Previsão para amanhã"** listando os eventos do próximo dia, para orientar a escolha.
-- [ ] Faixa **"Efeito esperado"** mostrando ocorrências previstas antes → depois das escolhas.
-- [ ] `orcamento.js` aplica os efeitos: frota extra (imediata) e adaptações (a partir de `atraso_dias`).
-- [ ] `dia.js` aplica `mitigada_por` (seção 7) e contabiliza as ocorrências evitadas, com testes automáticos.
+- [x] `investimentos.js`: colunas **RESPONDER** e **ADAPTAR**, com custo, efeito em linguagem simples ("vale já amanhã", "obra de 1 dia", "atinge N ocorrências previstas amanhã"), itens bloqueados ("libera no dia N"), obras já feitas ("✔ Em vigor") e saldo do orçamento, com aviso quando não cabe.
+- [x] Faixa **"Previsão para amanhã"** listando os eventos do próximo dia por bairro, para orientar a escolha.
+- [x] Faixa **"Efeito esperado"** mostrando ocorrências previstas antes → depois das escolhas e os reforços de veículos.
+- [x] `orcamento.js` aplica os efeitos: frota extra (só no dia seguinte) e adaptações (a partir de `atraso_dias`, permanentes).
+- [x] `dia.js` aplica `mitigada_por` (seção 7) e contabiliza as ocorrências evitadas, com testes automáticos.
+- [x] O relatório mostra a % do orçamento em adaptação e as ocorrências evitadas; o jornal da noite ganha as edições `investiu_adaptacao` (dias 2 a 5) e `nao_investiu` (dias 3 a 5).
 
 **Como testar:** jogue duas partidas com a mesma semente (`?seed=1&vel=10`). Na primeira, compre só viaturas; na segunda, invista em adaptação. Compare as ocorrências evitadas e o colapso nos dias 4 e 5.
 

@@ -3,8 +3,10 @@
     "id": "viatura_190",
     "tipo": "responder",
     "nome": "+1 viatura (190)",
+    "icone": "🚓",
     "custo": 60,
-    "libera_dia": 1,
+    "libera_dia": 2,
+    "descricao": "mais atendimentos de polícia",
     "efeito": {
       "frota": {
         "190": 1
@@ -12,17 +14,82 @@
     }
   },
   {
+    "id": "ambulancia_192",
+    "tipo": "responder",
+    "nome": "+1 ambulância (192)",
+    "icone": "🚑",
+    "custo": 80,
+    "libera_dia": 2,
+    "descricao": "mais atendimentos de saúde",
+    "efeito": {
+      "frota": {
+        "192": 1
+      }
+    }
+  },
+  {
+    "id": "caminhao_193",
+    "tipo": "responder",
+    "nome": "+1 caminhão (193)",
+    "icone": "🚒",
+    "custo": 90,
+    "libera_dia": 2,
+    "descricao": "mais resgates e combate a incêndio",
+    "efeito": {
+      "frota": {
+        "193": 1
+      }
+    }
+  },
+  {
+    "id": "equipe_199",
+    "tipo": "responder",
+    "nome": "+1 equipe (199)",
+    "icone": "🦺",
+    "custo": 70,
+    "libera_dia": 2,
+    "descricao": "mais vistorias e evacuações",
+    "efeito": {
+      "frota": {
+        "199": 1
+      }
+    }
+  },
+  {
+    "id": "pontos_hidratacao_orla",
+    "tipo": "adaptar",
+    "nome": "Pontos de hidratação na Orla",
+    "icone": "🚰",
+    "custo": 60,
+    "libera_dia": 2,
+    "descricao": "menos insolação na praia",
+    "efeito": {
+      "reducao": 0.6,
+      "atraso_dias": 0
+    }
+  },
+  {
+    "id": "abrigos_climatizados",
+    "tipo": "adaptar",
+    "nome": "Abrigos climatizados",
+    "icone": "🏫",
+    "custo": 90,
+    "libera_dia": 2,
+    "descricao": "idosos protegidos do calor",
+    "efeito": {
+      "reducao": 0.5,
+      "atraso_dias": 0
+    }
+  },
+  {
     "id": "arborizacao_centro",
     "tipo": "adaptar",
     "nome": "Arborização no Centro",
+    "icone": "🌳",
     "custo": 100,
     "libera_dia": 2,
+    "descricao": "menos casos de calor extremo",
     "efeito": {
-      "bairro": "centro",
-      "eventos": [
-        "ilha_calor",
-        "insolacao"
-      ],
       "reducao": 0.5,
       "atraso_dias": 1
     }
@@ -31,14 +98,11 @@
     "id": "drenagem_beira_rio",
     "tipo": "adaptar",
     "nome": "Drenagem na Beira-Rio",
+    "icone": "🕳️",
     "custo": 150,
     "libera_dia": 3,
+    "descricao": "menos alagamentos e enchentes",
     "efeito": {
-      "bairro": "centro",
-      "eventos": [
-        "alagamento",
-        "enchente"
-      ],
       "reducao": 0.6,
       "atraso_dias": 1
     }
@@ -47,14 +111,52 @@
     "id": "alerta_sms_morro",
     "tipo": "adaptar",
     "nome": "Alerta por SMS no Morro",
+    "icone": "📱",
     "custo": 70,
     "libera_dia": 3,
+    "descricao": "evacuação antecipada de deslizamentos",
     "efeito": {
-      "bairro": "morro",
-      "eventos": [
-        "deslizamento"
-      ],
+      "reducao": 0.4,
       "reducao_gravidade": 1,
+      "atraso_dias": 0
+    }
+  },
+  {
+    "id": "brigada_incendio",
+    "tipo": "adaptar",
+    "nome": "Brigada de incêndio",
+    "icone": "🧯",
+    "custo": 120,
+    "libera_dia": 4,
+    "descricao": "menos queimadas e incêndios",
+    "efeito": {
+      "reducao": 0.5,
+      "atraso_dias": 0
+    }
+  },
+  {
+    "id": "cisternas_serra",
+    "tipo": "adaptar",
+    "nome": "Cisternas na Serra Seca",
+    "icone": "🛢️",
+    "custo": 80,
+    "libera_dia": 4,
+    "descricao": "água guardada para a seca",
+    "efeito": {
+      "reducao": 0.7,
+      "atraso_dias": 0
+    }
+  },
+  {
+    "id": "barreira_orla",
+    "tipo": "adaptar",
+    "nome": "Barreira e contenção na Orla",
+    "icone": "🧱",
+    "custo": 130,
+    "libera_dia": 5,
+    "descricao": "menos estragos da ressaca",
+    "efeito": {
+      "reducao": 0.6,
       "atraso_dias": 0
     }
   }

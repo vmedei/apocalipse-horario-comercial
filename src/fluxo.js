@@ -1,6 +1,6 @@
 // @ts-check
-// A sequência da semana: jornal da manhã → expediente → jornal da noite →
-// resumo do dia → investimentos → próximo dia.
+// A sequência da semana: jornal da manhã → expediente → relatório do dia
+// (com o jornal da noite) → investimentos → próximo dia.
 
 import { atualizarEstado, estado } from './estado.js';
 import { irPara } from './roteador.js';

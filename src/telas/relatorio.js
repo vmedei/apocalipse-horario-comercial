@@ -22,7 +22,8 @@ import textos from '../dados/relatorio.json';
 export function telaRelatorio(container, dados) {
   const dia = dados?.dia ?? estado.dia;
   const partida = estado.partida ?? { dias: {}, diaInicial: dia };
-  const resumo = dados?.resumo ?? partida.dias[dia];
+  // O registro da partida tem também as ocorrências evitadas pelas adaptações.
+  const resumo = partida.dias[dia] ?? dados?.resumo;
   if (!resumo) {
     container.append(el('p', { texto: 'Nenhum dia registrado ainda.' }));
     return;
@@ -106,6 +107,8 @@ function detalheTexto(i, r) {
   if (i.id === 'triagem') return `endereço confirmado em ${r.enderecoPct}% das chamadas reais`;
   if (i.id === 'tempo') return 'da chegada na fila até o despacho';
   if (i.id === 'atendidas') return r.naoAtendidas ? `${r.naoAtendidas} ficaram sem atendimento` : 'nenhuma ficou sem atendimento';
+  const evitadas = r.evitadas ?? 0;
+  if (evitadas) return `do orçamento do dia · ${evitadas} ${evitadas === 1 ? 'ocorrência evitada' : 'ocorrências evitadas'} hoje`;
   return i.valor === null ? 'ainda sem obras de prevenção na cidade' : 'do orçamento do dia';
 }
 

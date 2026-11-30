@@ -81,7 +81,7 @@ const VARIACAO_CHEGADA = 3;
  *   `semente` varia um pouco os horários de chegada (a mesma semente gera sempre a mesma partida).
  * @returns {Expediente}
  */
-export function criarExpediente({ chamadas, orgaos, semente, adaptativo = false }) {
+export function criarExpediente({ chamadas, orgaos, semente, adaptativo = false, frotaExtra = {} }) {
   const sorteio = semente === undefined ? null : criarAleatorio(semente);
   const variar = (t) => (sorteio ? Math.max(1, t + sorteio.inteiro(-VARIACAO_CHEGADA, VARIACAO_CHEGADA)) : t);
   return {
@@ -95,7 +95,7 @@ export function criarExpediente({ chamadas, orgaos, semente, adaptativo = false 
     resolvidas: [],
     naoAtendidas: [],
     missoes: [],
-    frotaTotal: Object.fromEntries(orgaos.map((o) => [o.id, o.frota_inicial])),
+    frotaTotal: Object.fromEntries(orgaos.map((o) => [o.id, o.frota_inicial + (frotaExtra[o.id] ?? 0)])),
     colapso: 0,
     colapsoMax: 0,
     fim: null,

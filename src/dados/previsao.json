@@ -1,0 +1,19 @@
+{
+  "icones": {
+    "ressaca": "🌊",
+    "erosao": "🌊",
+    "insolacao": "☀️",
+    "deslizamento": "⛰️",
+    "alagamento": "🌧️",
+    "enchente": "🌧️",
+    "ilha_calor": "🌡️",
+    "seca": "🏜️",
+    "queimada": "🔥",
+    "incendio_florestal": "🔥",
+    "fumaca": "💨",
+    "onda_calor": "🌡️",
+    "queda_energia": "⚡",
+    "tempestade": "⛈️"
+  },
+  "sem_eventos": "Nenhum evento climático previsto."
+}

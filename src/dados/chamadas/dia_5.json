@@ -341,7 +341,7 @@
     ],
     "feedback_acerto": "Os Bombeiros isolaram a área até a energia ser cortada.",
     "feedback_erro": "Fio energizado na água é risco de morte: Bombeiros (193).",
-    "mitigada_por": null
+    "mitigada_por": "drenagem_beira_rio"
   },
   {
     "id": "d5_juninho_real",
@@ -407,7 +407,7 @@
     ],
     "feedback_acerto": "O SAMU chegou pela rua de cima e levou o paciente.",
     "feedback_erro": "Dor no peito é emergência médica: SAMU (192).",
-    "mitigada_por": null
+    "mitigada_por": "drenagem_beira_rio"
   },
   {
     "id": "d5_rua_bloqueada",
@@ -465,7 +465,7 @@
     ],
     "feedback_acerto": "A Defesa Civil levou colchões, água e cestas básicas.",
     "feedback_erro": "Abrigos e desalojados são coordenados pela Defesa Civil (199).",
-    "mitigada_por": null
+    "mitigada_por": "drenagem_beira_rio"
   },
   {
     "id": "d5_bicicleta",

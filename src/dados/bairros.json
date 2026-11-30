@@ -6,14 +6,16 @@
       "ressaca",
       "erosao",
       "insolacao"
-    ]
+    ],
+    "em": "na Orla"
   },
   {
     "id": "morro",
     "nome": "Morro da Vista",
     "riscos": [
       "deslizamento"
-    ]
+    ],
+    "em": "no Morro da Vista"
   },
   {
     "id": "centro",
@@ -22,7 +24,8 @@
       "alagamento",
       "enchente",
       "ilha_calor"
-    ]
+    ],
+    "em": "no Centro e na Beira-Rio"
   },
   {
     "id": "serra_seca",
@@ -30,7 +33,8 @@
     "riscos": [
       "seca",
       "queimada"
-    ]
+    ],
+    "em": "na Serra Seca"
   },
   {
     "id": "parque",
@@ -38,6 +42,7 @@
     "riscos": [
       "incendio_florestal",
       "fumaca"
-    ]
+    ],
+    "em": "no Parque Estadual"
   }
 ]

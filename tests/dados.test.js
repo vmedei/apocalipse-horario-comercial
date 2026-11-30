@@ -9,18 +9,10 @@ import rotulos from '../src/dados/rotulos.json';
 import jornais from '../src/dados/jornais.json';
 import escritorio from '../src/dados/escritorio.json';
 import catalogo from '../src/dados/perguntas.json';
+import investimentos from '../src/dados/investimentos.json';
 
-// Adaptações previstas para o Marco 5 (investimentos).
-const ADAPTACOES = [
-  'arborizacao_centro',
-  'pontos_hidratacao_orla',
-  'abrigos_climatizados',
-  'drenagem_beira_rio',
-  'alerta_sms_morro',
-  'brigada_incendio',
-  'cisternas_serra',
-  'barreira_orla'
-];
+// Toda chamada mitigável aponta para uma adaptação que existe em investimentos.json.
+const ADAPTACOES = investimentos.filter((i) => i.tipo === 'adaptar').map((i) => i.id);
 const ORGAOS = ['190', '192', '193', '199'];
 const idsBairros = bairros.map((b) => b.id);
 const todas = DIAS.flat();
@@ -80,6 +72,28 @@ describe('conteúdo das chamadas', () => {
     expect(real).toHaveLength(1);
     expect(real[0].trote).toBe(false);
     expect(real[0].personagem).toBe('juninho');
+  });
+
+  it('investimentos: ids únicos, custos e dias coerentes, efeito de cada tipo', () => {
+    const ids = investimentos.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const i of investimentos) {
+      expect(['responder', 'adaptar'], i.id).toContain(i.tipo);
+      expect(i.custo, i.id).toBeGreaterThan(0);
+      expect(i.custo, i.id).toBeLessThanOrEqual(BALANCO.orcamentoPorDia);
+      expect(i.libera_dia, i.id).toBeGreaterThanOrEqual(2);
+      expect(i.libera_dia, i.id).toBeLessThanOrEqual(5);
+      expect(i.descricao.length, i.id).toBeGreaterThan(5);
+      if (i.tipo === 'responder') for (const o of Object.keys(i.efeito.frota)) expect(ORGAOS, i.id).toContain(o);
+      if (i.tipo === 'adaptar') {
+        expect(i.efeito.reducao, i.id).toBeGreaterThan(0);
+        expect(i.efeito.reducao, i.id).toBeLessThan(1);
+        // Toda adaptação tem chamadas que ela pode evitar, em algum dia em que já vale.
+        const vale = i.libera_dia + (i.efeito.atraso_dias ?? 0);
+        const alvo = DIAS.slice(vale - 1).flat().filter((c) => c.mitigada_por === i.id);
+        expect(alvo.length, i.id).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('as respostas seguem o catálogo de perguntas', () => {

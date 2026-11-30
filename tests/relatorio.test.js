@@ -134,15 +134,19 @@ describe('jornal da noite pelo desempenho', () => {
   it('dia bom vira elogio; dia de erros vira crítica; Colapso alto vem antes', () => {
     expect(condicoesDaNoite(partidaCom(3, { acertoPct: 95, colapsoMax: 10 }), 3)).toContain('acerto_alto');
     expect(condicoesDaNoite(partidaCom(3, { acertoPct: 95, colapsoMax: 50 }), 3)).not.toContain('acerto_alto');
-    expect(condicoesDaNoite(partidaCom(3, { acertoPct: 40, colapsoMax: 50 }), 3)).toEqual(['acerto_baixo']);
-    expect(condicoesDaNoite(partidaCom(3, { acertoPct: 40, colapsoMax: 80 }), 3)).toEqual(['colapso_alto', 'acerto_baixo']);
+    const desempenho = (c) => c.filter((x) => x.startsWith('acerto') || x === 'colapso_alto');
+    expect(desempenho(condicoesDaNoite(partidaCom(3, { acertoPct: 40, colapsoMax: 50 }), 3))).toEqual(['acerto_baixo']);
+    expect(desempenho(condicoesDaNoite(partidaCom(3, { acertoPct: 40, colapsoMax: 80 }), 3))).toEqual(['colapso_alto', 'acerto_baixo']);
   });
 
   it('todo dia tem edição da manhã, padrão da noite e as edições por desempenho', () => {
     for (let dia = 1; dia <= 5; dia++) {
       expect(escolherJornal(jornais, dia, 'manha'), `dia ${dia}`).toBeTruthy();
       expect(escolherJornal(jornais, dia, 'noite').condicao, `dia ${dia}`).toBeUndefined();
-      for (const c of ['colapso_alto', 'acerto_alto', 'acerto_baixo']) {
+      const condicoes = ['colapso_alto', 'acerto_alto', 'acerto_baixo'];
+      if (dia >= 2) condicoes.push('investiu_adaptacao');
+      if (dia >= 3) condicoes.push('nao_investiu');
+      for (const c of condicoes) {
         expect(escolherJornal(jornais, dia, 'noite', [c]).condicao, `dia ${dia} · ${c}`).toBe(c);
       }
     }

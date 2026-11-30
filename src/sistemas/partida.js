@@ -11,7 +11,8 @@ import { BALANCO } from '../config/balanco.js';
  * @property {Record<number, ReturnType<typeof resumoDoDia>>} dias
  * @property {number} trotesJuninho
  * @property {null | 'resgatado' | 'ignorado' | 'orgao_errado' | 'nao_atendido'} juninhoReal
- * @property {Record<number, number>} [adaptacaoPct]  % do orçamento em adaptação por dia (Marco 5)
+ * @property {Record<number, string[]>} [compras]  investimentos escolhidos no planejamento de cada dia
+ * @property {Record<number, number>} [adaptacaoPct]  % do orçamento em adaptação por dia
  */
 
 /** @returns {Partida} */
@@ -24,14 +25,18 @@ export function novaPartida(diaInicial = 1) {
  * @param {Partida} partida
  * @param {number} dia
  * @param {import('./expediente.js').Expediente} exp
+ * @param {{ evitadas?: { id: string }[], amenizadas?: { id: string }[] }} [extra]  efeito das adaptações no dia
  * @returns {Partida}
  */
-export function registrarDia(partida, dia, exp) {
+export function registrarDia(partida, dia, exp, extra = {}) {
   const chegaram = [...exp.resolvidas.map((r) => r.chamada), ...exp.naoAtendidas.map((i) => i.chamada)];
   const trotes = chegaram.filter((c) => c.personagem === 'juninho' && c.trote).length;
   return {
     ...partida,
-    dias: { ...partida.dias, [dia]: resumoDoDia(exp) },
+    dias: {
+      ...partida.dias,
+      [dia]: { ...resumoDoDia(exp), evitadas: extra.evitadas?.length ?? 0, amenizadas: extra.amenizadas?.length ?? 0 }
+    },
     trotesJuninho: partida.trotesJuninho + trotes,
     juninhoReal: desfechoJuninho(exp) ?? partida.juninhoReal
   };
@@ -64,6 +69,9 @@ export function condicoesDaNoite(partida, dia) {
     condicoes.push('juninho_ignorado');
   }
   if ((r?.colapsoMax ?? 0) >= m.jornalColapsoAlto) condicoes.push('colapso_alto');
+  if ((r?.evitadas ?? 0) > 0) condicoes.push('investiu_adaptacao');
+  const investiuAlgumaVez = Object.values(partida.adaptacaoPct ?? {}).some((p) => p > 0);
+  if (dia >= 3 && !investiuAlgumaVez) condicoes.push('nao_investiu');
   if (r && r.atendidas && r.acertoPct < m.jornalAcertoBaixoPct) condicoes.push('acerto_baixo');
   if (r && r.atendidas && r.acertoPct >= m.jornalAcertoAltoPct && r.colapsoMax < m.jornalColapsoBaixo) condicoes.push('acerto_alto');
   return condicoes;

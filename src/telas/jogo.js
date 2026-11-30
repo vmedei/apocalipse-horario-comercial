@@ -32,6 +32,9 @@ import tutorialPassos from '../dados/tutorial.json';
 import escritorio from '../dados/escritorio.json';
 import { chamadasDoDia } from '../dados/chamadas.js';
 import { registrarDia, novaPartida } from '../sistemas/partida.js';
+import { adaptacoesAtivas, frotaExtra } from '../sistemas/orcamento.js';
+import { montarDia } from '../sistemas/dia.js';
+import investimentos from '../dados/investimentos.json';
 import { GRUPOS, perguntasDisponiveis, perguntaDoCatalogo, respostaPara, tipoDaPergunta, estadoEndereco } from '../sistemas/triagem.js';
 
 /** Maior passo de tempo por quadro (evita saltos se o navegador travar). */
@@ -41,8 +44,17 @@ const PASSO_MAXIMO = 0.25;
 export function telaJogo(container) {
   /** @type {import('../sistemas/expediente.js').Expediente} */
   const dia = estado.dia;
-  const chamadasHoje = chamadasDoDia(dia);
-  let exp = criarExpediente({ chamadas: chamadasHoje, orgaos, semente: estado.semente + dia, adaptativo: true });
+  // As adaptações em vigor tiram (ou amenizam) parte das ocorrências; os reforços aumentam a frota.
+  const partidaHoje = estado.partida ?? novaPartida(dia);
+  const montado = montarDia(chamadasDoDia(dia), adaptacoesAtivas(partidaHoje, investimentos, dia), estado.semente * 31 + dia);
+  const chamadasHoje = montado.chamadas;
+  let exp = criarExpediente({
+    chamadas: chamadasHoje,
+    orgaos,
+    semente: estado.semente + dia,
+    adaptativo: true,
+    frotaExtra: frotaExtra(partidaHoje, investimentos, dia)
+  });
   const salaDoDia = escritorio[String(dia)];
   /** @type {{ resolvida: any } | null} */
   let ultimo = null;
@@ -485,7 +497,7 @@ export function telaJogo(container) {
     raiz.classList.add(motivo === 'colapso' ? 'encerrando-colapso' : 'encerrando');
     if (motivo === 'expediente') {
       salvar('concluiu_dia_1', true);
-      atualizarEstado({ partida: registrarDia(estado.partida ?? novaPartida(dia), dia, exp) });
+      atualizarEstado({ partida: registrarDia(estado.partida ?? novaPartida(dia), dia, exp, montado) });
       window.setTimeout(() => irPara('relatorio', dados), 1200);
     } else {
       window.setTimeout(() => irPara('demitido', dados), 1200);
@@ -528,7 +540,8 @@ export function telaJogo(container) {
     if (cmd.comando === 'colapso') aplicar(definirColapso(exp, cmd.valor));
     else if (cmd.comando === 'terminar') aplicar(terminarAgora(exp));
     else if (cmd.comando === 'disparar') {
-      const c = chamadasHoje.find((x) => x.id === cmd.chamadaId);
+      // Também dá para disparar uma ocorrência que a adaptação evitou (para testar).
+      const c = chamadasHoje.find((x) => x.id === cmd.chamadaId) ?? chamadasDoDia(dia).find((x) => x.id === cmd.chamadaId);
       if (c) aplicar(dispararChamada(exp, c));
     }
   });

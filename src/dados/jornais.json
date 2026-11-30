@@ -86,6 +86,15 @@
   {
     "dia": 2,
     "turno": "noite",
+    "condicao": "investiu_adaptacao",
+    "manchetes": [
+      "Pontos de hidratação e abrigos aliviam o calor: menos chamados de socorro na Orla",
+      "Porto Ameno registra o dia mais quente do ano"
+    ]
+  },
+  {
+    "dia": 2,
+    "turno": "noite",
     "manchetes": [
       "Porto Ameno registra o dia mais quente do ano: 40,2 °C",
       "Falta de energia atinge o Centro durante o pico de consumo"
@@ -132,6 +141,24 @@
   {
     "dia": 3,
     "turno": "noite",
+    "condicao": "nao_investiu",
+    "manchetes": [
+      "Sem obras de prevenção, Beira-Rio alaga de novo e a central fica sobrecarregada",
+      "Chuva de um mês cai em seis horas"
+    ]
+  },
+  {
+    "dia": 3,
+    "turno": "noite",
+    "condicao": "investiu_adaptacao",
+    "manchetes": [
+      "Prevenção funciona: obras da prefeitura evitam ocorrências durante o temporal",
+      "Chuva de um mês cai em seis horas"
+    ]
+  },
+  {
+    "dia": 3,
+    "turno": "noite",
     "manchetes": [
       "Chuva de um mês cai em seis horas; Defesa Civil evacua parte do Morro da Vista",
       "Beira-Rio amanhece com ruas alagadas e carros arrastados"
@@ -173,6 +200,24 @@
     "manchetes": [
       "Central coordena bombeiros e SAMU no dia do fogo no Parque",
       "Qualidade do ar em Porto Ameno é a pior já registrada"
+    ]
+  },
+  {
+    "dia": 4,
+    "turno": "noite",
+    "condicao": "nao_investiu",
+    "manchetes": [
+      "Especialistas criticam: cidade só compra viatura e não investe em prevenção",
+      "Fogo consome 800 hectares do Parque Estadual"
+    ]
+  },
+  {
+    "dia": 4,
+    "turno": "noite",
+    "condicao": "investiu_adaptacao",
+    "manchetes": [
+      "Brigadas e cisternas fazem diferença: menos focos de incêndio na Serra Seca",
+      "Fumaça do Parque Estadual cobre a cidade"
     ]
   },
   {
@@ -228,6 +273,24 @@
     "condicao": "acerto_alto",
     "manchetes": [
       "Na pior tempestade da história da cidade, a central não perde o rumo",
+      "Porto Ameno decreta situação de emergência"
+    ]
+  },
+  {
+    "dia": 5,
+    "turno": "noite",
+    "condicao": "nao_investiu",
+    "manchetes": [
+      "\"Só apagar incêndio não basta\": cidade sem adaptação sofre com a pior tempestade da história",
+      "Porto Ameno decreta situação de emergência"
+    ]
+  },
+  {
+    "dia": 5,
+    "turno": "noite",
+    "condicao": "investiu_adaptacao",
+    "manchetes": [
+      "Na maior tempestade da história, obras de adaptação poupam bairros inteiros",
       "Porto Ameno decreta situação de emergência"
     ]
   },
