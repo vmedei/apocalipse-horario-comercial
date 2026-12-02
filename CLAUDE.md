@@ -8,7 +8,9 @@ Siga o marco pedido e não adiante marcos futuros.
 ## Stack
 - HTML + CSS + JavaScript (módulos ES) com Vite. Sem frameworks.
 - Não instale dependências novas sem perguntar. Exceção já autorizada: `three` (Three.js) para a sala 3D da série V.
-- O 3D fica em src/cena3d/, carregado sob demanda, e é decorativo: toda informação também está no HTML.
+- O 3D fica em src/cena3d/, carregado sob demanda. A interface continua sendo HTML montado por src/telas/:
+  a sala só leva os blocos marcados com data-bloco para dentro dos monitores (CSS3DRenderer). Sem WebGL,
+  com ?sem3d ou em tela estreita, tudo fica em 2D.
 - O site é publicado pelo GitHub Actions no GitHub Pages a cada push na main.
   O dono do projeto não roda nada localmente: ele testa só pelo link publicado.
 

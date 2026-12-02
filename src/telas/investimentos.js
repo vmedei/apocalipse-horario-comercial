@@ -124,7 +124,7 @@ export function telaInvestimentos(container, dados) {
         escolhidos = r.escolhidos;
         aviso.textContent = r.erro === 'sem_saldo' ? `Não cabe no orçamento: ${inv.nome} custa ${reais(inv.custo)} e restam ${reais(saldo(lista, escolhidos))}.` : '';
         desenhar();
-        /** @type {HTMLElement | null} */ (container.querySelector(`[data-investimento="${inv.id}"]`))?.focus();
+        /** @type {HTMLElement | null} */ (document.querySelector(`[data-investimento="${inv.id}"]`))?.focus({ preventScroll: true });
       }
     }, [
       el('span', { class: 'icone-opcao', 'aria-hidden': 'true', texto: inv.icone }),

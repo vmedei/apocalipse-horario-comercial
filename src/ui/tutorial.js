@@ -42,14 +42,36 @@ export function criarTutorial(raiz, opcoes = {}) {
     const passo = passos[indice];
     if (passo.aba && opcoes.aoMudarAba) opcoes.aoMudarAba(passo.aba);
     destacado?.classList.remove('destaque-tutorial');
-    destacado = raiz.querySelector(passo.alvo);
+    // Na sala 3D, partes da tela vão para dentro dos monitores: procura também no documento.
+    destacado = raiz.querySelector(passo.alvo) ?? document.querySelector(passo.alvo);
     destacado?.classList.add('destaque-tutorial');
-    destacado?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (destacado) mostrarNaTela(destacado);
     texto.textContent = `“${passo.texto}”`;
     contador.textContent = `${indice + 1} de ${passos.length}`;
     botaoProximo.textContent = indice === passos.length - 1 ? 'Entendi' : 'Próximo →';
     balao.hidden = false;
     botaoProximo.focus({ preventScroll: true });
+  }
+
+  /**
+   * Rola até o alvo. Dentro de um monitor da sala 3D, rola só o monitor: scrollIntoView
+   * mexeria na camada 3D inteira.
+   * @param {Element} alvo
+   */
+  function mostrarNaTela(alvo) {
+    const monitor = alvo.closest('.slot-rolagem');
+    if (!monitor) {
+      alvo.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    let topo = 0;
+    /** @type {Element | null} */
+    let no = alvo;
+    while (no instanceof HTMLElement && no !== monitor) {
+      topo += no.offsetTop;
+      no = no.offsetParent;
+    }
+    if (topo < monitor.scrollTop || topo > monitor.scrollTop + monitor.clientHeight - 40) monitor.scrollTop = Math.max(0, topo - 16);
   }
 
   function avancar() {

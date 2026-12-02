@@ -1,18 +1,31 @@
 // @ts-check
-// Sala 3D da central (série V do ROADMAP). Carregada sob demanda por main.js quando há WebGL.
-// É decorativa: no menu, a sala aparece atrás dos botões; nas outras telas, a câmera entra
-// no monitor e a interface HTML ocupa o lugar da tela do computador.
+// Central 3D (série V do ROADMAP). Carregada sob demanda por main.js quando há WebGL.
+//
+// As telas continuam sendo montadas em HTML por src/telas/. Esta camada só muda onde elas aparecem:
+// - menu: por cima da vista geral da sala;
+// - jogo: os blocos marcados com data-bloco vão para dentro dos monitores (CSS3DRenderer), e
+//   continuam sendo HTML de verdade: dá para clicar, ler com leitor de tela e navegar por teclado;
+// - outras telas: inteiras no telão da parede do fundo;
+// - janela estreita: tudo volta para o 2D de sempre (a sala só aparece no menu).
 
 import * as THREE from 'three';
+import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { montarSala, PALETA_PADRAO } from './modelos.js';
-import { FOV, enquadramentoDaTela, duracaoTransicao, interpolarPose, poseDaSala, poseDoMonitor } from './camera.js';
+import { FOV, duracaoTransicao, interpolarPose, arcoDoVoo, poseDaSala, poseDeFrente } from './camera.js';
+import { planoDaTela, cabemMonitores } from './layout.js';
 import { reduzirMovimento } from './suporte.js';
 import { estado } from '../estado.js';
 import { ouvir } from '../eventos.js';
 
-/** @typedef {import('./camera.js').Pose} Pose @typedef {import('./camera.js').Enquadramento} Enquadramento */
+/** @typedef {import('./camera.js').Pose} Pose @typedef {import('./layout.js').Enquadramento} Enquadramento */
 
 const QUADROS_POR_SEGUNDO = 30; // basta para o balanço lento do menu e poupa computador fraco
+/**
+ * A camada HTML trabalha em milímetros em vez de metros: com números muito pequenos, o navegador
+ * desenha certo mas erra o clique (a perspectiva do CSS perde precisão).
+ */
+const MM = 1000;
+const NOMES_DAS_AREAS = /** @type {const} */ (['placar', 'fila', 'chamada', 'mapa', 'telao']);
 
 /** Lê uma variável CSS do <body> (as cores mudam com o dia). */
 function corCSS(nome, padrao) {
@@ -25,7 +38,7 @@ function lerPaleta() {
   /** @type {any} */
   const paleta = {};
   for (const [chave, padrao] of Object.entries(PALETA_PADRAO)) {
-    const nome = `--sala-${chave.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`)}`;
+    const nome = `--sala-${chave.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`).replace(/(\d)/, '-$1')}`;
     paleta[chave] = corCSS(nome, padrao);
   }
   return /** @type {import('./modelos.js').Paleta} */ (paleta);
@@ -46,32 +59,79 @@ export function instalarSala() {
   } catch {
     return false;
   }
-  document.body.prepend(canvas);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const app = /** @type {HTMLElement} */ (document.getElementById('app'));
+
+  // Camada das áreas HTML (monitores, painel e telão), por cima do canvas.
+  const css3d = new CSS3DRenderer();
+  css3d.domElement.className = 'camada-3d';
+  document.body.prepend(canvas);
+  // Depois de #app na ordem do documento: teclado e leitor de tela seguem a ordem da tela.
+  app.after(css3d.domElement);
+  // Foco e rolagem automática do navegador não podem arrastar a camada 3D.
+  const camadas = [css3d.domElement, css3d.domElement.firstElementChild, css3d.domElement.firstElementChild?.firstElementChild];
+  for (const c of camadas) {
+    if (!(c instanceof HTMLElement)) continue;
+    c.addEventListener('scroll', () => {
+      if (c.scrollTop || c.scrollLeft) c.scrollTop = c.scrollLeft = 0;
+    });
+  }
 
   const cena = new THREE.Scene();
+  const cenaHtml = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 40);
+  const cameraHtml = new THREE.PerspectiveCamera(FOV, 1, 50, 40000);
   const sala = montarSala(lerPaleta());
   cena.add(sala.grupo);
 
-  cena.add(new THREE.HemisphereLight('#fff8ec', '#a5835f', 2.1));
-  const sol = new THREE.DirectionalLight('#fff0d4', 2.0);
-  sol.position.set(-2.5, 4, 3.5);
+  cena.add(new THREE.HemisphereLight('#fff4e6', '#8a6a52', 2.0));
+  const sol = new THREE.DirectionalLight('#ffd2a1', 2.2); // pôr do sol entrando pelas janelas da direita
+  sol.position.set(6, 3.2, -1.2);
   cena.add(sol);
-  const contraluz = new THREE.DirectionalLight('#cfe8ff', 0.7);
-  contraluz.position.set(3, 2.5, -1);
-  cena.add(contraluz);
+  const frente = new THREE.DirectionalLight('#e6f0ff', 0.9);
+  frente.position.set(-2, 4, 4);
+  cena.add(frente);
 
   const aplicarFundo = () => {
     cena.background = new THREE.Color(corCSS('--cor-fundo', '#f6ead6'));
   };
   aplicarFundo();
 
+  // --- Áreas HTML
+  /** @type {Record<string, { objeto: CSS3DObject, elemento: HTMLElement, rolagem: HTMLElement }>} */
+  const areas = {};
+  for (const nome of NOMES_DAS_AREAS) {
+    const a = sala.areas[nome];
+    const elemento = document.createElement('div');
+    elemento.className = `slot-3d slot-${nome}${nome === 'telao' ? '' : ' slot-monitor'}`;
+    elemento.dataset.area = nome;
+    elemento.style.width = `${a.largura}px`;
+    elemento.style.height = `${a.altura}px`;
+    // Quem rola é um filho: um elemento 3D que rola erra o lugar do clique no Chrome.
+    const rolagem = document.createElement('div');
+    rolagem.className = 'slot-rolagem';
+    elemento.append(rolagem);
+    const objeto = new CSS3DObject(elemento);
+    elemento.style.userSelect = '';
+    objeto.position.set(...a.posicao).multiplyScalar(MM);
+    objeto.rotation.y = a.rotacaoY;
+    objeto.scale.setScalar(a.escala * MM);
+    objeto.visible = false;
+    cenaHtml.add(objeto);
+    areas[nome] = { objeto, elemento, rolagem };
+  }
+
   let aspecto = 1;
+  let monitores = cabemMonitores(window.innerWidth, window.innerHeight);
   const reduzir = reduzirMovimento();
-  const balanco = (t) => (reduzir ? 0 : Math.sin(t * 0.25) * 0.12);
-  /** @param {Enquadramento} enq @param {number} t */
-  const poseDe = (enq, t) => (enq === 'sala' ? poseDaSala(aspecto, balanco(t)) : poseDoMonitor(sala.tela, aspecto));
+  const balanco = (t) => (reduzir ? 0 : Math.sin(t * 0.22) * 0.1);
+
+  /** @param {Enquadramento} enq @param {number} t @returns {Pose} */
+  function poseDe(enq, t) {
+    if (enq === 'mesa') return poseDeFrente(sala.enquadramentos.mesa, aspecto, { folga: 1.0, inclinacao: 0.12 });
+    if (enq === 'telao') return poseDeFrente(sala.enquadramentos.telao, aspecto, { folga: 1.0 });
+    return poseDaSala(aspecto, balanco(t));
+  }
 
   /** @type {Pose} */
   let poseAtual = poseDe('sala', 0);
@@ -80,33 +140,45 @@ export function instalarSala() {
     poseAtual = p;
     camera.position.set(...p.posicao);
     camera.lookAt(...p.alvo);
+    camera.updateMatrixWorld();
+    cameraHtml.position.copy(camera.position).multiplyScalar(MM);
+    cameraHtml.quaternion.copy(camera.quaternion);
+    cameraHtml.updateMatrixWorld();
   };
 
   /** @type {Enquadramento} */
-  let enquadramento = enquadramentoDaTela(estado.tela);
-  /** @type {{ de: Pose, para: Enquadramento, inicio: number, duracao: number } | null} */
+  let enquadramento = 'sala';
+  /** @type {{ de: Pose, para: Enquadramento, inicio: number, duracao: number, arco: number } | null} */
   let transicao = null;
   let rodando = false;
   let ultimoQuadro = 0;
   let primeiroQuadro = true;
+  /** Áreas com conteúdo agora. @type {Set<string>} */
+  let areasAtivas = new Set();
 
   const corpo = document.body.classList;
   corpo.add('com-3d');
-  corpo.toggle('na-sala', enquadramento === 'sala');
 
-  function redimensionar() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    aspecto = w / Math.max(1, h);
-    camera.aspect = aspecto;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    if (!transicao) aplicarPose(poseDe(enquadramento, performance.now() / 1000));
-    desenhar();
+  // --- Desenho
+  const ponto = new THREE.Vector3();
+  /** Esconde as áreas que ficaram atrás da câmera (o CSS 3D desenharia errado). */
+  function atualizarVisibilidade() {
+    for (const nome of NOMES_DAS_AREAS) {
+      const { objeto, elemento } = areas[nome];
+      let ver = areasAtivas.has(nome);
+      if (ver) {
+        ponto.copy(objeto.position).applyMatrix4(cameraHtml.matrixWorldInverse);
+        ver = ponto.z < -0.25 * MM;
+      }
+      objeto.visible = ver;
+      elemento.style.visibility = ver ? '' : 'hidden';
+    }
   }
 
   function desenhar() {
     renderer.render(cena, camera);
+    atualizarVisibilidade();
+    css3d.render(cenaHtml, cameraHtml);
     if (primeiroQuadro) {
       primeiroQuadro = false;
       canvas.classList.add('pronta');
@@ -118,9 +190,8 @@ export function instalarSala() {
     const t = agoraMs / 1000;
     if (transicao) {
       const p = transicao.duracao > 0 ? (t - transicao.inicio) / transicao.duracao : 1;
-      const destino = poseDe(transicao.para, t);
-      aplicarPose(interpolarPose(transicao.de, destino, p));
-      if (p >= 1) terminarTransicao();
+      aplicarPose(interpolarPose(transicao.de, poseDe(transicao.para, t), p, transicao.arco));
+      if (p >= 1) transicao = null;
     } else if (enquadramento === 'sala') {
       if (t - ultimoQuadro < 1 / QUADROS_POR_SEGUNDO) return pedirQuadro();
       aplicarPose(poseDe('sala', t));
@@ -141,40 +212,102 @@ export function instalarSala() {
     }
   }
 
-  function terminarTransicao() {
-    if (!transicao) return;
-    const para = transicao.para;
-    transicao = null;
-    if (para === 'monitor') {
-      // Chegou ao monitor: a interface aparece e a sala para de ser desenhada.
-      corpo.remove('na-sala');
-      corpo.remove('transicao-3d');
-    }
-  }
-
   /** @param {Enquadramento} novo */
   function mudarPara(novo) {
-    if (novo === enquadramento && !transicao) return;
-    const duracao = duracaoTransicao(reduzir);
-    const agora = performance.now() / 1000;
-    if (enquadramento === 'monitor' && !transicao) aplicarPose(poseDe('monitor', agora)); // volta de dentro do monitor
-    enquadramento = novo;
-    if (novo === 'monitor') {
-      corpo.add('transicao-3d'); // esconde a interface enquanto a câmera chega
-    } else {
-      corpo.add('na-sala');
-      corpo.remove('transicao-3d');
-    }
-    transicao = { de: poseAtual, para: novo, inicio: agora, duracao };
-    if (duracao === 0) {
-      aplicarPose(poseDe(novo, agora));
-      terminarTransicao();
+    const anterior = enquadramento;
+    corpo.toggle('na-sala', novo === 'sala');
+    corpo.toggle('sala-oculta', novo === 'fora');
+    corpo.toggle('interface-na-sala', novo === 'mesa' || novo === 'telao');
+    corpo.toggle('interface-no-telao', novo === 'telao');
+    if (novo === anterior && !transicao) {
       desenhar();
+      return;
+    }
+    enquadramento = novo;
+    if (novo === 'fora') {
+      transicao = null;
+      return;
+    }
+    const agora = performance.now() / 1000;
+    const destino = poseDe(novo, agora);
+    const duracao = anterior === 'fora' ? 0 : duracaoTransicao(reduzir);
+    if (duracao === 0) {
+      transicao = null;
+      aplicarPose(destino);
+      desenhar();
+    } else {
+      transicao = { de: poseAtual, para: novo, inicio: agora, duracao, arco: arcoDoVoo(poseAtual, destino) };
     }
     if (!rodando) pedirQuadro();
   }
 
-  let telaAnterior = estado.tela;
+  // --- Levar a interface para dentro da sala e trazer de volta
+  /** @type {{ no: Element, pai: Node, proximo: Node | null }[]} */
+  let movidos = [];
+  let montagem = '';
+  /** Montagem e tela do último plano: uma tela pode mudar o estado enquanto ainda está sendo montada. */
+  let chave = '';
+  const chaveAgora = () => `${app.dataset.montagem ?? ''}|${estado.tela}`;
+
+  /** A tela mudou: o que estava na sala era da tela anterior e sai junto com ela. */
+  function descartar() {
+    for (const m of movidos) m.no.remove();
+    movidos = [];
+  }
+
+  /** A mesma tela volta para o HTML de sempre (por exemplo, a janela ficou estreita). */
+  function devolver() {
+    for (const m of [...movidos].reverse()) m.pai.insertBefore(m.no, m.proximo && m.proximo.parentNode === m.pai ? m.proximo : null);
+    movidos = [];
+  }
+
+  /** @param {Element} no @param {string} area */
+  function mover(no, area) {
+    if (!no.parentNode) return;
+    movidos.push({ no, pai: no.parentNode, proximo: no.nextSibling });
+    areas[area].rolagem.append(no);
+  }
+
+  function aplicarPlano() {
+    chave = chaveAgora();
+    if (app.dataset.montagem !== montagem) {
+      descartar();
+      montagem = app.dataset.montagem ?? '';
+    } else {
+      devolver();
+    }
+    const plano = planoDaTela(estado.tela, monitores);
+    if (plano.telaInteira) {
+      for (const no of [...app.children]) mover(no, 'telao');
+      areas.telao.rolagem.scrollTop = 0;
+    }
+    for (const bloco of plano.blocos) {
+      const no = app.querySelector(`[data-bloco="${bloco}"]`);
+      if (no) mover(no, bloco);
+    }
+    areasAtivas = new Set(movidos.map((m) => /** @type {HTMLElement | null} */ (m.no.closest('.slot-3d'))?.dataset.area ?? ''));
+    mudarPara(plano.enquadramento);
+  }
+
+  function redimensionar() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    aspecto = w / Math.max(1, h);
+    camera.aspect = aspecto;
+    camera.updateProjectionMatrix();
+    cameraHtml.aspect = aspecto;
+    cameraHtml.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    css3d.setSize(w, h);
+    const cabem = cabemMonitores(w, h);
+    if (cabem !== monitores) {
+      monitores = cabem;
+      aplicarPlano();
+    }
+    if (!transicao && enquadramento !== 'fora') aplicarPose(poseDe(enquadramento, performance.now() / 1000));
+    desenhar();
+  }
+
   let diaAnterior = estado.dia;
   ouvir('estado_mudou', () => {
     if (estado.dia !== diaAnterior) {
@@ -182,17 +315,17 @@ export function instalarSala() {
       // A classe dia-N do <body> já mudou as variáveis CSS: espera um quadro e repinta o fundo.
       requestAnimationFrame(() => {
         aplicarFundo();
-        if (enquadramento === 'sala' && !rodando) desenhar();
+        if (!rodando) desenhar();
       });
     }
-    if (estado.tela !== telaAnterior) {
-      telaAnterior = estado.tela;
-      mudarPara(enquadramentoDaTela(estado.tela));
-    }
+    if (chaveAgora() !== chave) aplicarPlano();
   });
 
   window.addEventListener('resize', redimensionar);
   redimensionar();
+  aplicarPlano();
+  aplicarPose(poseDe(enquadramento, performance.now() / 1000));
+  desenhar();
   pedirQuadro();
   return true;
 }

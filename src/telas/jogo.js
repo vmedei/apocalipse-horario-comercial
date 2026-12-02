@@ -95,7 +95,7 @@ export function telaJogo(container) {
   const textoColapso = el('span', { class: 'valor-colapso', texto: '0%' });
   const listaFrota = el('ul', { class: 'frota', 'aria-label': 'Veículos livres por órgão' });
 
-  const barra = el('header', { class: 'barra-superior' }, [
+  const barra = el('header', { class: 'barra-superior', 'data-bloco': 'placar' }, [
     el('span', { class: 'relogio-caixa' }, [el('span', { 'aria-hidden': 'true', texto: '🕗' }), relogio]),
     el('span', { class: 'etiqueta', texto: `Dia ${dia} de 5` }),
     salaDoDia
@@ -123,16 +123,16 @@ export function telaJogo(container) {
   const tituloFila = el('h2', { class: 'rotulo-coluna', id: 'titulo-fila', texto: 'Fila de chamadas (0)' });
   const listaFila = el('ol', { class: 'lista-fila', 'aria-live': 'polite', 'aria-relevant': 'additions' });
   const filaVazia = el('p', { class: 'nota', texto: 'Nenhuma ligação esperando.' });
-  const fila = el('section', { class: 'coluna fila', id: 'aba-fila', 'aria-labelledby': 'titulo-fila' }, [tituloFila, listaFila, filaVazia]);
+  const fila = el('section', { class: 'coluna fila', id: 'aba-fila', 'data-bloco': 'fila', 'aria-labelledby': 'titulo-fila' }, [tituloFila, listaFila, filaVazia]);
 
   const painelChamada = el('div', { class: 'conteudo-chamada' });
-  const chamadaAtiva = el('section', { class: 'coluna chamada-ativa', id: 'aba-chamada', 'aria-labelledby': 'titulo-chamada' }, [
+  const chamadaAtiva = el('section', { class: 'coluna chamada-ativa', id: 'aba-chamada', 'data-bloco': 'chamada', 'aria-labelledby': 'titulo-chamada' }, [
     el('h2', { class: 'rotulo-coluna', id: 'titulo-chamada', texto: 'Chamada ativa' }),
     painelChamada
   ]);
 
   const mapa = criarMapa(bairros);
-  const colunaMapa = el('section', { class: 'coluna mapa', id: 'aba-mapa', 'aria-labelledby': 'titulo-mapa' }, [
+  const colunaMapa = el('section', { class: 'coluna mapa', id: 'aba-mapa', 'data-bloco': 'mapa', 'aria-labelledby': 'titulo-mapa' }, [
     el('h2', { class: 'rotulo-coluna', id: 'titulo-mapa', texto: 'Mapa de Porto Ameno' }),
     el('div', { class: 'mapa-area' }, [mapa.elemento])
   ]);
@@ -397,7 +397,7 @@ export function telaJogo(container) {
         ])
       ]),
       linha,
-      avisoVeiculo(ativa),
+      avisoVeiculo(ativa) ?? '', // replaceChildren escreveria "null"
       transcricao,
       el('h3', { class: 'rotulo-coluna', texto: 'Perguntar' }),
       perguntas,

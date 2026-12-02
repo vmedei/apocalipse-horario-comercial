@@ -670,25 +670,30 @@ Série acrescentada em 02/12/2026, depois do MVP. A central ganha uma **sala 3D 
 - **Sem 3D:** sem WebGL, com `?sem3d` ou (no Marco 8) pela tela de Acessibilidade, o jogo fica no visual 2D atual. Com `prefers-reduced-motion`, a câmera corta em vez de deslizar; com "sem piscar", nada pisca na sala.
 - **Testes:** a parte que decide o que a sala mostra (ângulo da câmera por tela, estado da sala a partir do expediente) fica em funções puras com testes no Vitest; o desenho é conferido no navegador.
 
-### Marco V1 · A sala e a câmera
+### Marco V1 · A central 3D com o jogo dentro dos monitores
+Primeira versão (02/12/2026): sala com a mesa de frente para a parede e a câmera entrando no monitor, trocando para a interface 2D. Refeita no mesmo dia, a pedido do dono do projeto, para o jogo rodar **dentro** da sala, como na imagem do GDD.
+
 - [x] Adicionar `three` ao `package.json` e carregar `src/cena3d/` só quando o navegador tiver WebGL.
-- [x] Sala low poly: mesa da central, cadeira de rodinhas, computador com monitor gordinho, teclado, headset, telefone vermelho, luminária, janela, quadro de cortiça com o mapa da cidade, planta, caneca e o cartaz "Dias sem colapso".
-- [x] Menu por cima da sala, com a câmera girando devagar.
-- [x] "Começar" leva a câmera até o monitor (cerca de 1,2 s) e a tela do jogo aparece no lugar do monitor. Em tela estreita (celular), a interface ocupa a tela toda e a sala aparece só nas transições.
+- [x] Central reorganizada: a mesa do operador fica **de costas para a parede**, e a câmera, na cadeira, vê a mesa e o resto da sala por trás dos monitores (colegas nas mesas, janelas com a cidade, ar-condicionado, ventilador, relógio de parede, telão do Jornal Ameno na parede do fundo, plaquinha "OPERADOR 04").
+- [x] **Três monitores** com a interface HTML de verdade dentro (Three.js `CSS3DRenderer`; dá para clicar, rolar e usar o teclado como antes): esquerda = fila de chamadas, meio = chamada ativa, direita = mapa. Os das pontas ficam virados para dentro. Um **painel de status** acima deles mostra relógio, dia, Colapso e frota.
+- [x] **Telão:** jornal da manhã, relatório, investimentos, final e as outras telas aparecem no telão da parede do fundo, e a câmera vai até ele.
+- [x] Menu por cima da sala, com a câmera mostrando a central de longe; "Começar" leva a câmera até o telão (jornal) e depois até a mesa.
+- [x] Os balões da Dona Socorro e o tutorial continuam por cima de tudo, em 2D.
+- [x] Em tela estreita (celular, ou janela com menos de 900 px de largura), a interface fica em 2D como antes e a sala aparece no menu.
 - [x] `?sem3d` desliga a sala; sem WebGL, o jogo cai no 2D sem erro.
-- [x] `cena3d/camera.js` com os ângulos de câmera por tela, testados.
-- [x] Cores da sala nas variáveis `--sala-*` de `tema.css`; o fundo acompanha a cor do dia. A sala balança devagar a 30 quadros por segundo no menu e para de ser desenhada dentro do monitor.
+- [x] `cena3d/camera.js` e `cena3d/layout.js` (o que vai em cada monitor, em cada tela), com testes.
 
-**Como testar:** abra o link no PC e no celular. Compare com `?sem3d`. Abra num computador mais fraco ou com a aceleração de hardware desligada no navegador e veja se o jogo continua fluido.
+**Como testar:** abra o link no PC, comece o expediente e jogue um dia inteiro dentro dos monitores. Compare com `?sem3d` e com o celular.
 
-**Pronto quando:** o menu mostra a sala, a câmera chega ao monitor e o jogo funciona igual ao 2D; sem WebGL, nada quebra.
+**Pronto quando:** dá para jogar a semana inteira dentro da central 3D, sem troca para o 2D, com o texto legível num notebook comum; no celular e sem WebGL, nada quebra.
 
 ### Marco V2 · A sala reage ao jogo
 - [ ] O telefone pula e acende a cada ligação que chega; a fila vira uma pilha de post-its na mesa.
 - [ ] O quadro de cortiça mostra miniaturas dos veículos saindo e voltando, ligadas às missões.
+- [ ] Os colegas das outras mesas se mexem (digitam, atendem o telefone) e ficam mais agitados com o Colapso.
 - [ ] O Colapso aparece na sala: papéis se acumulando e uma luz de alerta que acende no fim (sem piscar quando o efeito estiver desligado).
 - [ ] O cartaz "Dias sem colapso" usa os dados da partida.
-- [ ] A janela e a sala mudam com o dia, no lugar da etiqueta de estado do escritório (`escritorio.json` ganha os campos da sala): céu limpo (dia 1); sol forte e ventilador girando (dia 2); chuva e goteira num balde (dia 3); céu laranja de fumaça (dia 4); tempestade e luz piscando (dia 5, respeitando o aviso de fotossensibilidade).
+- [ ] A janela e a sala mudam com o dia, no lugar da etiqueta de estado do escritório (`escritorio.json` ganha os campos da sala): céu limpo (dia 1); sol forte, ar-condicionado com a placa "QUEBRADO" e ventilador girando (dia 2); chuva e goteira num balde (dia 3); céu laranja de fumaça (dia 4); tempestade e luz piscando (dia 5, respeitando o aviso de fotossensibilidade).
 - [ ] `cena3d/estado_sala.js`: função pura que transforma o expediente e o dia no estado da sala, com testes.
 
 **Como testar:** `?debug&dia=N` para cada dia, e os botões de Colapso 0% e 90% do painel de depuração.
@@ -697,8 +702,7 @@ Série acrescentada em 02/12/2026, depois do MVP. A central ganha uma **sala 3D 
 
 ### Marco V3 · Personagens e telas na sala
 - [ ] Dona Socorro low poly na mesa ao lado; os balões de dica saem dela, com uma animação curta.
-- [ ] Jornal da manhã: a câmera desce até o jornal sobre a mesa.
-- [ ] Relatório do dia: a câmera vira para o quadro branco da parede.
+- [ ] Jornal da manhã, relatório e investimentos ganham lugares próprios na sala, se ficarem melhores que o telão (por exemplo, o jornal impresso sobre a mesa e os investimentos na maquete).
 - [ ] Investimentos: uma **maquete de Porto Ameno** numa mesa lateral. As obras compradas aparecem nela (árvores, cisternas, drenagem, barreira) e ficam nos dias seguintes, para a adaptação virar algo que se vê.
 - [ ] Final da semana: a maquete da sua cidade ao lado da "que poderia ter sido".
 

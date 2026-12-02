@@ -1,26 +1,18 @@
 // @ts-check
-// Câmera da sala 3D: para onde olhar em cada tela e como ir de um ponto ao outro.
+// Câmera da sala 3D: para onde olhar em cada enquadramento e como ir de um ponto ao outro.
 // Funções puras (sem Three.js), testadas no Vitest. Vetores são [x, y, z] em metros.
 
 /**
  * @typedef {[number, number, number]} Vetor
  * @typedef {{ posicao: Vetor, alvo: Vetor }} Pose
- * @typedef {'sala' | 'monitor'} Enquadramento
+ * @typedef {{ centro: Vetor, largura: number, altura: number }} Retangulo  área de frente para +z
  */
 
-/** Telas que mostram a sala; as outras acontecem "dentro" do monitor. */
-const TELAS_NA_SALA = new Set(['menu']);
-
-/** Duração da ida e volta da câmera até o monitor, em segundos. */
-export const DURACAO_TRANSICAO = 1.2;
+/** Duração do voo da câmera entre dois enquadramentos, em segundos. */
+export const DURACAO_TRANSICAO = 1.4;
 
 /** Campo de visão vertical da câmera, em graus. */
 export const FOV = 40;
-
-/** @param {string} tela @returns {Enquadramento} */
-export function enquadramentoDaTela(tela) {
-  return TELAS_NA_SALA.has(tela) ? 'sala' : 'monitor';
-}
 
 /** Com movimento reduzido, a câmera corta em vez de deslizar. */
 export function duracaoTransicao(reduzirMovimento) {
@@ -35,39 +27,56 @@ export function suavizar(t) {
 
 /**
  * Ponto do caminho entre duas poses (t de 0 a 1, já suavizado aqui).
- * @param {Pose} a @param {Pose} b @param {number} t @returns {Pose}
+ * @param {Pose} a @param {Pose} b @param {number} t
+ * @param {number} [arco]  quanto a câmera sobe no meio do caminho (passa por cima dos móveis)
+ * @returns {Pose}
  */
-export function interpolarPose(a, b, t) {
+export function interpolarPose(a, b, t, arco = 0) {
   const s = suavizar(t);
   const mix = (u, v) => /** @type {Vetor} */ (u.map((n, i) => n + (v[i] - n) * s));
-  return { posicao: mix(a.posicao, b.posicao), alvo: mix(a.alvo, b.alvo) };
+  const posicao = mix(a.posicao, b.posicao);
+  posicao[1] += 4 * s * (1 - s) * arco;
+  return { posicao, alvo: mix(a.alvo, b.alvo) };
+}
+
+/** Subida no meio do voo: maior quando a câmera atravessa a sala. */
+export function arcoDoVoo(/** @type {Pose} */ a, /** @type {Pose} */ b) {
+  const distancia = Math.hypot(...a.posicao.map((n, i) => n - b.posicao[i]));
+  return Math.min(0.9, distancia * 0.18);
 }
 
 /**
- * Distância para a tela do monitor cobrir a janela inteira (sem bordas aparecendo).
+ * Distância para um retângulo caber inteiro na janela.
  * @param {{ largura: number, altura: number, fovGraus: number, aspecto: number, folga?: number }} p
+ *   folga > 1 deixa uma margem em volta
  */
-export function distanciaParaCobrir({ largura, altura, fovGraus, aspecto, folga = 0.96 }) {
+export function distanciaParaCaber({ largura, altura, fovGraus, aspecto, folga = 1 }) {
   const t = Math.tan((fovGraus * Math.PI) / 360);
   const pelaAltura = altura / 2 / t;
   const pelaLargura = largura / 2 / (t * aspecto);
-  return Math.min(pelaAltura, pelaLargura) * folga;
+  return Math.max(pelaAltura, pelaLargura) * folga;
 }
 
 /**
- * Pose de frente para a tela do monitor, perto o bastante para ela ocupar a janela.
- * @param {{ centro: Vetor, largura: number, altura: number }} tela
+ * Pose de frente para um retângulo virado para +z, com ele inteiro na janela.
+ * @param {Retangulo} ret
  * @param {number} aspecto  largura ÷ altura da janela do navegador
+ * @param {{ folga?: number, inclinacao?: number }} [opcoes]
+ *   inclinacao = quanto a câmera sobe, por metro de distância, para olhar um pouco de cima
  * @returns {Pose}
  */
-export function poseDoMonitor(tela, aspecto) {
-  const d = distanciaParaCobrir({ largura: tela.largura, altura: tela.altura, fovGraus: FOV, aspecto });
-  const [x, y, z] = tela.centro;
-  return { posicao: [x, y, z + d], alvo: [x, y, z] };
+export function poseDeFrente(ret, aspecto, { folga = 1.04, inclinacao = 0 } = {}) {
+  const d = distanciaParaCaber({ largura: ret.largura, altura: ret.altura, fovGraus: FOV, aspecto, folga });
+  const [x, y, z] = ret.centro;
+  const subida = d * inclinacao;
+  // Subindo a câmera, afasta um pouco para a distância até o alvo continuar a mesma.
+  const recuo = Math.sqrt(Math.max(0, d * d - subida * subida));
+  return { posicao: [x, y + subida, z + recuo], alvo: [x, y, z] };
 }
 
 /**
- * Vista geral da sala, girando devagar em volta do alvo. Em tela larga, o alvo vai para a
+ * Vista geral da sala, de fora do canto atrás da mesa do operador (as paredes de trás e da esquerda
+ * somem vistas de fora, como numa maquete), balançando devagar. Em tela larga, o alvo vai para a
  * esquerda, para a sala aparecer à direita do menu.
  * @param {number} aspecto
  * @param {number} angulo  giro extra em radianos (balanço lento do menu)
@@ -76,11 +85,11 @@ export function poseDoMonitor(tela, aspecto) {
 export function poseDaSala(aspecto, angulo = 0) {
   const largo = aspecto > 1.2;
   /** @type {Vetor} */
-  const alvo = largo ? [-0.75, 0.95, -0.55] : [0, 0.9, -0.5];
-  const raio = largo ? 3.5 : 4.4;
-  const base = Math.atan2(2.4, 2.6) + angulo; // de frente e um pouco à direita
+  const alvo = largo ? [-1.3, 0.7, -0.9] : [0, 0.6, -0.8];
+  const raio = largo ? 7.8 : 10.5;
+  const base = Math.atan2(-0.8, 1) + angulo; // de trás da mesa, puxado para a esquerda
   return {
-    posicao: [alvo[0] + Math.sin(base) * raio, largo ? 1.95 : 2.2, alvo[2] + Math.cos(base) * raio],
+    posicao: [alvo[0] + Math.sin(base) * raio, largo ? 4.6 : 6.2, alvo[2] + Math.cos(base) * raio],
     alvo
   };
 }

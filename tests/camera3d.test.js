@@ -1,24 +1,52 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FOV,
-  enquadramentoDaTela,
-  duracaoTransicao,
-  suavizar,
-  interpolarPose,
-  distanciaParaCobrir,
-  poseDoMonitor,
-  poseDaSala
-} from '../src/cena3d/camera.js';
+import { FOV, duracaoTransicao, suavizar, interpolarPose, arcoDoVoo, distanciaParaCaber, poseDeFrente, poseDaSala } from '../src/cena3d/camera.js';
+import { planoDaTela, cabemMonitores, AREAS_DA_MESA, TELAO } from '../src/cena3d/layout.js';
 import { deveUsar3D } from '../src/cena3d/suporte.js';
 
-describe('câmera da sala 3D', () => {
-  it('o menu mostra a sala; as outras telas ficam dentro do monitor', () => {
-    expect(enquadramentoDaTela('menu')).toBe('sala');
-    for (const t of ['jogo', 'jornal', 'relatorio', 'investimentos', 'final', 'debriefing', 'sobre', 'demitido']) {
-      expect(enquadramentoDaTela(t), t).toBe('monitor');
+const TELAS_DE_TELAO = ['jornal', 'relatorio', 'investimentos', 'final', 'debriefing', 'sobre', 'demitido'];
+
+describe('o que vai em cada lugar da sala', () => {
+  it('o menu fica por cima da vista geral', () => {
+    expect(planoDaTela('menu', true)).toEqual({ enquadramento: 'sala', blocos: [], telaInteira: false });
+    expect(planoDaTela('menu', false).enquadramento).toBe('sala');
+  });
+
+  it('o jogo vai para os monitores: fila à esquerda, chamada no meio, mapa à direita, placar em cima', () => {
+    const plano = planoDaTela('jogo', true);
+    expect(plano.enquadramento).toBe('mesa');
+    expect(plano.blocos).toEqual(['placar', 'fila', 'chamada', 'mapa']);
+    expect(plano.telaInteira).toBe(false);
+    for (const b of plano.blocos) expect(AREAS_DA_MESA[b], b).toBeTruthy();
+  });
+
+  it('as outras telas vão inteiras para o telão', () => {
+    for (const t of TELAS_DE_TELAO) {
+      expect(planoDaTela(t, true), t).toEqual({ enquadramento: 'telao', blocos: [], telaInteira: true });
     }
   });
 
+  it('em tela estreita, tudo fora do menu fica em 2D', () => {
+    for (const t of ['jogo', ...TELAS_DE_TELAO]) {
+      expect(planoDaTela(t, false), t).toEqual({ enquadramento: 'fora', blocos: [], telaInteira: false });
+    }
+  });
+
+  it('os monitores só entram em janelas largas', () => {
+    expect(cabemMonitores(1366, 768)).toBe(true);
+    expect(cabemMonitores(1920, 1080)).toBe(true);
+    expect(cabemMonitores(1024, 768)).toBe(true);
+    expect(cabemMonitores(390, 844)).toBe(false); // celular em pé
+    expect(cabemMonitores(844, 390)).toBe(false); // celular deitado: estreito demais
+    expect(cabemMonitores(1000, 1100)).toBe(false); // janela em pé
+  });
+
+  it('o telão tem formato de tela de TV', () => {
+    expect(TELAO.largura / TELAO.altura).toBeGreaterThan(1.4);
+    expect(TELAO.largura / TELAO.altura).toBeLessThan(1.9);
+  });
+});
+
+describe('câmera da sala 3D', () => {
   it('com movimento reduzido, a câmera corta', () => {
     expect(duracaoTransicao(true)).toBe(0);
     expect(duracaoTransicao(false)).toBeGreaterThan(0.5);
@@ -41,27 +69,50 @@ describe('câmera da sala 3D', () => {
     expect(interpolarPose(a, b, 0.5).posicao).toEqual([1, 2, 3]);
   });
 
-  it('a tela do monitor cobre a janela em qualquer formato', () => {
-    const tela = { centro: [0, 1, 0], largura: 0.54, altura: 0.405 };
-    for (const aspecto of [0.46, 1, 1.33, 16 / 9, 2.4]) {
-      const pose = poseDoMonitor(tela, aspecto);
-      const d = pose.posicao[2] - tela.centro[2];
-      const meiaAltura = Math.tan((FOV * Math.PI) / 360) * d;
-      // O que a câmera vê cabe dentro da tela (a tela transborda um pouco: nenhuma borda aparece).
-      expect(meiaAltura * 2, `altura, aspecto ${aspecto}`).toBeLessThanOrEqual(tela.altura + 1e-9);
-      expect(meiaAltura * 2 * aspecto, `largura, aspecto ${aspecto}`).toBeLessThanOrEqual(tela.largura + 1e-9);
-      expect(pose.alvo).toEqual(tela.centro);
-    }
-    expect(distanciaParaCobrir({ largura: 1, altura: 1, fovGraus: 90, aspecto: 1, folga: 1 })).toBeCloseTo(0.5);
+  it('num voo longo, a câmera passa por cima e chega no lugar certo', () => {
+    const a = { posicao: [0, 1.8, -2], alvo: [0, 1.8, -4] };
+    const b = { posicao: [0, 1.4, 2.5], alvo: [0, 1.2, 1.2] };
+    const arco = arcoDoVoo(a, b);
+    expect(arco).toBeGreaterThan(0.5);
+    expect(interpolarPose(a, b, 0.5, arco).posicao[1]).toBeCloseTo(1.6 + arco);
+    const fim = interpolarPose(a, b, 1, arco);
+    [...fim.posicao, ...fim.alvo].forEach((v, i) => expect(v).toBeCloseTo([...b.posicao, ...b.alvo][i]));
+    expect(interpolarPose(a, b, 0, arco)).toEqual(a);
+    expect(arcoDoVoo(a, a)).toBe(0);
   });
 
-  it('a vista da sala balança em volta do mesmo alvo e fica fora da sala', () => {
+  it('o retângulo enquadrado cabe inteiro na janela em qualquer formato', () => {
+    const ret = { centro: [0, 1.2, 1], largura: 1.45, altura: 0.85 };
+    for (const aspecto of [1.05, 1.33, 16 / 9, 2.4]) {
+      const pose = poseDeFrente(ret, aspecto);
+      const d = pose.posicao[2] - ret.centro[2];
+      const meiaAltura = Math.tan((FOV * Math.PI) / 360) * d;
+      expect(meiaAltura * 2, `altura, aspecto ${aspecto}`).toBeGreaterThanOrEqual(ret.altura);
+      expect(meiaAltura * 2 * aspecto, `largura, aspecto ${aspecto}`).toBeGreaterThanOrEqual(ret.largura);
+      expect(pose.alvo).toEqual(ret.centro);
+    }
+    expect(distanciaParaCaber({ largura: 1, altura: 1, fovGraus: 90, aspecto: 1 })).toBeCloseTo(0.5);
+    expect(distanciaParaCaber({ largura: 2, altura: 1, fovGraus: 90, aspecto: 1 })).toBeCloseTo(1);
+  });
+
+  it('inclinada, a câmera sobe mas fica à mesma distância do alvo', () => {
+    const ret = { centro: [0, 1, 0], largura: 1, altura: 1 };
+    const reta = poseDeFrente(ret, 1.5);
+    const inclinada = poseDeFrente(ret, 1.5, { inclinacao: 0.2 });
+    const dist = (p) => Math.hypot(...p.posicao.map((v, i) => v - p.alvo[i]));
+    expect(inclinada.posicao[1]).toBeGreaterThan(reta.posicao[1]);
+    expect(dist(inclinada)).toBeCloseTo(dist(reta));
+  });
+
+  it('a vista da sala balança em volta do mesmo alvo, de trás da mesa do operador', () => {
     const a = poseDaSala(16 / 9, -0.1);
     const b = poseDaSala(16 / 9, 0.1);
     expect(a.alvo).toEqual(b.alvo);
     expect(a.posicao).not.toEqual(b.posicao);
-    expect(a.posicao[2]).toBeGreaterThan(1); // na frente da mesa
-    expect(poseDaSala(0.5).posicao[2]).toBeGreaterThan(poseDaSala(16 / 9).posicao[2] - 1);
+    for (const p of [a, b, poseDaSala(0.5)]) {
+      expect(p.posicao[2]).toBeGreaterThan(p.alvo[2]); // olha para o fundo da sala
+      expect(p.posicao[1]).toBeGreaterThan(p.alvo[1]); // de cima
+    }
   });
 });
 

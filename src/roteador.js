@@ -13,6 +13,8 @@ import { atualizarEstado } from './estado.js';
 const telas = new Map();
 /** @type {(() => void) | null} */
 let limparTelaAtual = null;
+/** Conta as montagens de tela (a sala 3D usa para saber quando o conteúdo de #app mudou). */
+let montagens = 0;
 
 /** @param {string} nome @param {Tela} tela */
 export function registrarTela(nome, tela) {
@@ -34,6 +36,7 @@ export function irPara(nome, dados) {
   const container = /** @type {HTMLElement} */ (document.getElementById('app'));
   container.replaceChildren();
   container.dataset.tela = nome;
+  container.dataset.montagem = String(++montagens);
 
   const limpeza = tela(container, dados);
   if (typeof limpeza === 'function') limparTelaAtual = limpeza;

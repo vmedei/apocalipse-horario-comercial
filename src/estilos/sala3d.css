@@ -1,4 +1,4 @@
-/* Sala 3D (série V). Só vale quando src/cena3d/cena.js liga a sala (body.com-3d). */
+/* Central 3D (série V). Só vale quando src/cena3d/cena.js liga a sala (body.com-3d). */
 
 .sala-3d {
   position: fixed;
@@ -16,28 +16,133 @@ body.com-3d .sala-3d.pronta {
   opacity: 1;
 }
 
-/* Fora do menu a câmera está "dentro" do monitor: a sala some e a interface ocupa a tela. */
-body.com-3d:not(.na-sala) .sala-3d {
+/* Camada das áreas HTML que ficam dentro da sala (monitores, painel e telão). */
+.camada-3d {
+  position: fixed !important;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Janela estreita: a interface fica em 2D e a sala some (aparece só no menu). */
+body.com-3d.sala-oculta .sala-3d,
+body.com-3d.sala-oculta .camada-3d {
   visibility: hidden;
 }
 
 body.com-3d #app,
 body.com-3d #rodape-versao {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
-body.com-3d #app {
-  transition: opacity 0.35s ease;
+/* ---------- Interface dentro da sala ---------- */
+
+body.interface-na-sala {
+  overflow: hidden;
 }
 
-/* Enquanto a câmera vai até o monitor, a próxima tela espera escondida. */
-body.transicao-3d #app {
-  opacity: 0;
+/* O que sobrou em #app (balões da Dona Socorro, tutorial) fica por cima, sem bloquear os cliques. */
+body.interface-na-sala #app {
   pointer-events: none;
 }
 
-/* No menu, a sala aparece atrás; em tela larga o menu vai para a esquerda e a sala fica à direita. */
+body.interface-na-sala #app .balao-socorro,
+body.interface-na-sala #app .tutorial,
+body.interface-na-sala #app button {
+  pointer-events: auto;
+}
+
+body.interface-na-sala .abas {
+  display: none;
+}
+
+body.interface-na-sala #rodape-versao {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  pointer-events: none;
+}
+
+.slot-3d {
+  box-sizing: border-box;
+  overflow: visible; /* quem rola é .slot-rolagem: um elemento 3D que rola erra o clique */
+  backface-visibility: hidden;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte);
+  line-height: 1.5;
+}
+
+.slot-rolagem {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.slot-monitor {
+  border-radius: 4px;
+}
+
+.slot-monitor .slot-rolagem {
+  padding: 12px 14px;
+}
+
+/* Painel de status em cima dos monitores */
+.slot-placar .slot-rolagem {
+  padding: 0;
+  overflow: hidden;
+}
+
+.slot-placar .barra-superior {
+  height: 100%;
+  flex-wrap: nowrap;
+  border-radius: 4px;
+  border-width: 0;
+  border-top-width: 8px;
+  padding: 0.35rem 0.9rem;
+}
+
+.slot-placar .frota {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+/* Monitores: cada bloco ocupa a altura toda e rola por dentro */
+.slot-monitor .slot-rolagem > .coluna {
+  min-height: 100%;
+}
+
+.slot-mapa .mapa-svg {
+  max-height: none;
+}
+
+/* Telão: a tela inteira, como uma página */
+.slot-telao {
+  border-radius: 6px;
+}
+
+.slot-telao .slot-rolagem {
+  padding: 28px 40px;
+}
+
+.slot-telao .slot-rolagem > .tela {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* Tutorial: o escurecimento em volta não funciona dentro do 3D; fica só o contorno. */
+.slot-3d .destaque-tutorial {
+  box-shadow: none;
+  outline-width: 6px;
+  outline-offset: -3px;
+}
+
+/* ---------- Menu por cima da vista geral ---------- */
+
 @media (min-width: 60rem) {
   body.com-3d.na-sala .tela-menu {
     margin-left: 0;
@@ -50,14 +155,14 @@ body.com-3d.na-sala .tela-menu .aviso {
   box-shadow: 0 6px 0 rgb(0 0 0 / 0.12);
 }
 
-body.com-3d.na-sala #rodape-versao {
+body.com-3d.na-sala #rodape-versao,
+body.interface-na-sala #rodape-versao {
   color: var(--cor-texto);
   text-shadow: 0 0 4px var(--cor-superficie);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sala-3d,
-  body.com-3d #app {
+  .sala-3d {
     transition: none;
   }
 }
