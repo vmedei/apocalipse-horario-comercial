@@ -58,8 +58,8 @@ export function distanciaParaCaber({ largura, altura, fovGraus, aspecto, folga =
 }
 
 /**
- * Pose de frente para um retângulo virado para +z, com ele inteiro na janela.
- * @param {Retangulo} ret
+ * Pose de frente para um retângulo, com ele inteiro na janela.
+ * @param {Retangulo & { normal?: Vetor }} ret  normal = para onde a face aponta (padrão: +z)
  * @param {number} aspecto  largura ÷ altura da janela do navegador
  * @param {{ folga?: number, inclinacao?: number }} [opcoes]
  *   inclinacao = quanto a câmera sobe, por metro de distância, para olhar um pouco de cima
@@ -67,11 +67,29 @@ export function distanciaParaCaber({ largura, altura, fovGraus, aspecto, folga =
  */
 export function poseDeFrente(ret, aspecto, { folga = 1.04, inclinacao = 0 } = {}) {
   const d = distanciaParaCaber({ largura: ret.largura, altura: ret.altura, fovGraus: FOV, aspecto, folga });
+  const [nx, ny, nz] = normalizar(ret.normal ?? [0, 0, 1]);
   const [x, y, z] = ret.centro;
   const subida = d * inclinacao;
-  // Subindo a câmera, afasta um pouco para a distância até o alvo continuar a mesma.
+  // Subindo a câmera, afasta um pouco menos para a distância até o alvo continuar a mesma.
   const recuo = Math.sqrt(Math.max(0, d * d - subida * subida));
-  return { posicao: [x, y + subida, z + recuo], alvo: [x, y, z] };
+  return { posicao: [x + nx * recuo, y + ny * recuo + subida, z + nz * recuo], alvo: [x, y, z] };
+}
+
+/** @param {Vetor} v @returns {Vetor} */
+function normalizar(v) {
+  const n = Math.hypot(...v) || 1;
+  return /** @type {Vetor} */ (v.map((c) => c / n));
+}
+
+/**
+ * Afasta a câmera do alvo quando a janela é mais estreita que 16:9, para caber o mesmo tanto da cena.
+ * @param {Pose} pose @param {number} aspecto
+ * @returns {Pose}
+ */
+export function ajustarAoAspecto(pose, aspecto) {
+  const fator = Math.max(1, 16 / 9 / Math.max(0.1, aspecto));
+  const posicao = /** @type {Vetor} */ (pose.posicao.map((p, i) => pose.alvo[i] + (p - pose.alvo[i]) * fator));
+  return { posicao, alvo: pose.alvo };
 }
 
 /**

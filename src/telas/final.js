@@ -13,6 +13,7 @@ import { textoDuracao } from '../sistemas/relogio.js';
 import { eventoSessao } from '../sistemas/telemetria.js';
 import { registrar, baixarCSV, eventosDaSessao } from '../telemetria.js';
 import { salvarPonto } from '../salvamento.js';
+import { emitir } from '../eventos.js';
 import { graficoEvolucao } from '../ui/grafico.js';
 import { DIAS } from '../dados/chamadas.js';
 import investimentos from '../dados/investimentos.json';
@@ -122,6 +123,8 @@ export function telaFinal(container) {
       orgaos,
       diaInicial: partida.diaInicial ?? 1
     });
+    // As duas maquetes da sala 3D: a sua cidade e a que poderia ter sido.
+    emitir('maquete_final', { sua: partida.compras ?? {}, outra: sim.compras ?? {} });
     const simChegaram = sim.dias.reduce((s, d) => s + d.chamadas, 0);
     const simEvitadas = sim.dias.reduce((s, d) => s + d.evitadas, 0);
     const simDia5 = sim.dias.find((d) => d.dia === DIAS.length);

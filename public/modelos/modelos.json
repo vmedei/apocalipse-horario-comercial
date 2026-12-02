@@ -30,7 +30,12 @@
     "ventilador": "ventilador.glb",
     "papeis": "papeis.glb",
     "cadeira_operador": "cadeira_operador.glb",
-    "lixeira": "lixeira.glb"
+    "lixeira": "lixeira.glb",
+    "mesa_socorro": "mesa_socorro.glb",
+    "socorro": "socorro.glb",
+    "mesa_maquete": "mesa_maquete.glb",
+    "cavalete": "cavalete.glb",
+    "maquete": "maquete.glb"
   },
   "extras": []
 }

@@ -189,6 +189,61 @@ body.interface-na-sala #app .barra-superior .etiqueta.pausa {
   margin: 0 auto;
 }
 
+/* Jornal impresso na mesa e prancheta da maquete: páginas estreitas, uma coluna só */
+.slot-pagina {
+  border-radius: 4px;
+}
+
+.slot-pagina .slot-rolagem {
+  padding: 20px 22px;
+}
+
+.slot-jornal {
+  background: #fbf7ee;
+}
+
+.slot-jornal .slot-rolagem > .tela,
+.slot-prancheta .slot-rolagem > .tela {
+  max-width: 100%;
+  margin: 0;
+}
+
+.slot-prancheta .colunas-investimento,
+.slot-prancheta .comparacao-cidades {
+  grid-template-columns: 1fr;
+}
+
+.slot-prancheta .slot-rolagem > .tela {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.slot-prancheta table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.slot-prancheta .numeros-semana {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Busto 3D da Dona Socorro saindo do retrato dos balões */
+.retrato.com-busto {
+  position: relative;
+  color: transparent;
+  overflow: visible;
+}
+
+.retrato-3d {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 230%;
+  height: 230%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 /* Tutorial: o escurecimento em volta não funciona dentro do 3D; fica só o contorno. */
 .slot-3d .destaque-tutorial {
   box-shadow: none;

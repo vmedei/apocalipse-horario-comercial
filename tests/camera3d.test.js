@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { FOV, duracaoTransicao, suavizar, interpolarPose, arcoDoVoo, distanciaParaCaber, poseDeFrente, poseDaSala } from '../src/cena3d/camera.js';
+import { FOV, duracaoTransicao, suavizar, interpolarPose, arcoDoVoo, ajustarAoAspecto, distanciaParaCaber, poseDeFrente, poseDaSala } from '../src/cena3d/camera.js';
 import { planoDaTela, cabemMonitores, textoDoRelogio, MONITORES, TELAO } from '../src/cena3d/layout.js';
 import { deveUsar3D } from '../src/cena3d/suporte.js';
 
-const TELAS_DE_TELAO = ['jornal', 'relatorio', 'investimentos', 'final', 'debriefing', 'sobre', 'demitido'];
+const TELAS_DE_TELAO = ['relatorio', 'debriefing', 'sobre', 'demitido'];
+const OUTRAS_TELAS = ['jornal', 'investimentos', 'final', ...TELAS_DE_TELAO];
 
 describe('o que vai em cada lugar da sala', () => {
   it('o menu fica por cima da vista geral', () => {
-    expect(planoDaTela('menu', true)).toEqual({ enquadramento: 'sala', monitores: {}, telaInteira: false });
+    expect(planoDaTela('menu', true)).toEqual({ enquadramento: 'sala', monitores: {}, telaInteira: null });
     expect(planoDaTela('menu', false).enquadramento).toBe('sala');
   });
 
@@ -15,7 +16,7 @@ describe('o que vai em cada lugar da sala', () => {
     const plano = planoDaTela('jogo', true);
     expect(plano.enquadramento).toBe('mesa');
     expect(plano.monitores).toEqual({ fila: ['colapso', 'fila'], chamada: ['chamada'], mapa: ['mapa', 'frota'] });
-    expect(plano.telaInteira).toBe(false);
+    expect(plano.telaInteira).toBe(null);
     for (const m of Object.keys(plano.monitores)) expect(MONITORES[m], m).toBeTruthy();
     // Relógio e dia ficam nos objetos da sala, não num monitor.
     expect(Object.values(plano.monitores).flat()).not.toContain('placar');
@@ -34,13 +35,19 @@ describe('o que vai em cada lugar da sala', () => {
 
   it('as outras telas vão inteiras para o telão', () => {
     for (const t of TELAS_DE_TELAO) {
-      expect(planoDaTela(t, true), t).toEqual({ enquadramento: 'telao', monitores: {}, telaInteira: true });
+      expect(planoDaTela(t, true), t).toEqual({ enquadramento: 'telao', monitores: {}, telaInteira: 'telao' });
     }
   });
 
+  it('o jornal da manhã vai impresso para a mesa; investimentos e final, para a prancheta da maquete', () => {
+    expect(planoDaTela('jornal', true)).toEqual({ enquadramento: 'jornal', monitores: {}, telaInteira: 'jornal' });
+    expect(planoDaTela('investimentos', true)).toEqual({ enquadramento: 'maquete', monitores: {}, telaInteira: 'prancheta' });
+    expect(planoDaTela('final', true)).toEqual({ enquadramento: 'maquete', monitores: {}, telaInteira: 'prancheta' });
+  });
+
   it('em tela estreita, tudo fora do menu fica em 2D', () => {
-    for (const t of ['jogo', ...TELAS_DE_TELAO]) {
-      expect(planoDaTela(t, false), t).toEqual({ enquadramento: 'fora', monitores: {}, telaInteira: false });
+    for (const t of ['jogo', ...OUTRAS_TELAS]) {
+      expect(planoDaTela(t, false), t).toEqual({ enquadramento: 'fora', monitores: {}, telaInteira: null });
     }
   });
 
@@ -115,6 +122,22 @@ describe('câmera da sala 3D', () => {
     const dist = (p) => Math.hypot(...p.posicao.map((v, i) => v - p.alvo[i]));
     expect(inclinada.posicao[1]).toBeGreaterThan(reta.posicao[1]);
     expect(dist(inclinada)).toBeCloseTo(dist(reta));
+  });
+
+  it('de frente para um retângulo inclinado, a câmera fica na direção da face', () => {
+    const ret = { centro: [0, 1, 0], largura: 0.5, altura: 0.5, normal: [0, 3, 4] };
+    const p = poseDeFrente(ret, 16 / 9, { folga: 1 });
+    const v = p.posicao.map((c, i) => c - ret.centro[i]);
+    expect(v[0]).toBeCloseTo(0);
+    expect(v[1] / v[2]).toBeCloseTo(3 / 4);
+    expect(p.alvo).toEqual(ret.centro);
+  });
+
+  it('em janela mais estreita que 16:9, a câmera recua; em mais larga, não muda', () => {
+    const pose = { posicao: [0, 0, 2], alvo: [0, 0, 0] };
+    expect(ajustarAoAspecto(pose, 16 / 9)).toEqual(pose);
+    expect(ajustarAoAspecto(pose, 2.4)).toEqual(pose);
+    expect(ajustarAoAspecto(pose, 4 / 3).posicao[2]).toBeCloseTo(2 * (16 / 9) / (4 / 3));
   });
 
   it('a vista da sala balança em volta do mesmo alvo, de trás da mesa do operador', () => {

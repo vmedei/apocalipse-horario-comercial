@@ -40,7 +40,12 @@ export const OBJETOS_DA_SALA = Object.freeze({
   ventilador: 'ventilador em cima dos livros (a hélice se chama "helice")',
   papeis: 'pilha de papéis',
   cadeira_operador: 'cadeira do operador (o lugar do jogador)',
-  lixeira: 'lixeira'
+  lixeira: 'lixeira',
+  mesa_socorro: 'mesa da Dona Socorro, com monitor, plaquinha e cadeira',
+  socorro: 'Dona Socorro (também aparece nos balões de fala)',
+  mesa_maquete: 'mesa comprida da maquete, perto da parede da esquerda',
+  maquete: 'maquete de Porto Ameno (as obras compradas são do jogo e vão por cima)',
+  cavalete: 'cavalete da prancheta dos investimentos e do final'
 });
 
 /**

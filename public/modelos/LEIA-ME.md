@@ -42,7 +42,12 @@ publicado de novo. Para ver o modelo novo sem esperar o cache, recarregue o jogo
 - **O que o jogo desenha por cima dos modelos:** o céu de cada dia nas janelas (com chuva e
   relâmpago), os post-its da fila na borda do monitor da esquerda, as pilhas de papel do Colapso
   na mesa, a faixa ALERTA e a sirene no telão, o número do cartaz "Dias sem colapso", a luz do
-  telefone, e o mapa com os veículos em miniatura no quadro de cortiça.
+  telefone, o mapa com os veículos em miniatura no quadro de cortiça, as obras na maquete (com cone
+  laranja quando estão em obras e bandeirinha amarela quando estão sendo escolhidas) e o jornal
+  impresso apoiado no monitor do meio.
+- **Maquete:** a base vai de x = −0,3 a 0,3 e de z = −0,35 a 0,35, com o tampo em y ≈ 0,05. As
+  obras são postas nessas posições, então mantenha os bairros nos mesmos lugares (Parque e Serra
+  Seca no fundo, Orla e mar na frente).
 - **Cores:** o jogo deixa tudo com cor chapada e facetada, do jeito low poly da sala. Brilho e
   metal do material são ignorados; cor e textura (imagem) valem.
 - **Peso:** tente ficar abaixo de 500 KB por arquivo. O limite é 2 MB.
@@ -73,6 +78,11 @@ publicado de novo. Para ver o modelo novo sem esperar o cache, recarregue o jogo
 | `papeis.glb` | pilha de papéis |
 | `cadeira_operador.glb` | cadeira do operador |
 | `lixeira.glb` | lixeira |
+| `mesa_socorro.glb` | mesa da Dona Socorro, com monitor, plaquinha "SUPERVISORA" e cadeira |
+| `socorro.glb` | Dona Socorro (o mesmo modelo aparece nos balões de fala, saindo do retrato) |
+| `mesa_maquete.glb` | mesa comprida da maquete |
+| `maquete.glb` | maquete de Porto Ameno; as obras compradas aparecem por cima, desenhadas pelo jogo |
+| `cavalete.glb` | cavalete com a prancheta dos investimentos e do final (a página vai por cima) |
 
 ## `modelos.json`
 

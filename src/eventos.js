@@ -3,6 +3,8 @@
 
 /** @type {Map<string, Set<(dados: any) => void>>} */
 const ouvintes = new Map();
+/** O último dado de cada evento, para quem chega depois (a sala 3D carrega depois da tela). */
+const ultimos = new Map();
 
 /**
  * Passa a ouvir um evento. Devolve uma função que para de ouvir.
@@ -21,5 +23,14 @@ export function ouvir(nome, funcao) {
  * @param {any} [dados]
  */
 export function emitir(nome, dados) {
+  ultimos.set(nome, dados);
   for (const funcao of ouvintes.get(nome) ?? []) funcao(dados);
+}
+
+/**
+ * O último dado emitido para um evento (ou undefined).
+ * @param {string} nome
+ */
+export function ultimoEmitido(nome) {
+  return ultimos.get(nome);
 }

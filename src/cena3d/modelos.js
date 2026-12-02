@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { MONITORES, ESCALA_MONITOR, TELAO } from './layout.js';
+import { MONITORES, ESCALA_MONITOR, TELAO, JORNAL, PRANCHETA } from './layout.js';
 import { CENTROS, CENTRAL } from '../ui/mapa.js';
 
 /**
@@ -59,7 +59,8 @@ export const PALETA_PADRAO = Object.freeze({
 
 /**
  * Uma área HTML dentro da sala (monitor, painel ou telão).
- * @typedef {{ posicao: [number, number, number], rotacaoY: number, largura: number, altura: number, escala: number }} Area
+ * @typedef {{ posicao: [number, number, number], rotacaoY: number, rotacao?: [number, number, number], largura: number, altura: number, escala: number }} Area
+ *   rotacao (x, y, z em radianos), quando houver, vale no lugar de rotacaoY
  * @typedef {import('./camera.js').Retangulo} Retangulo
  */
 
@@ -388,10 +389,29 @@ function montarColega(mat, cor, pessoa) {
 }
 
 /**
+ * Dona Socorro: trinta anos de central, coque grisalho, óculos e cardigã. Olha para -z do grupo.
+ * @param {(c: string) => THREE.Material} mat @param {Paleta} cor
+ */
+function montarSocorro(mat, cor) {
+  const g = montarPessoa(mat, { pele: '#e8b48f', camisa: '#8e5aa8', cabelo: '#cfcfd6', fone: cor.texto, coque: true });
+  const cabeca = /** @type {THREE.Object3D} */ (g.getObjectByName('cabeca'));
+  const aro = mat('#3a2a20');
+  for (const x of [-0.065, 0.065]) cabeca.add(peca(new THREE.TorusGeometry(0.04, 0.008, 4, 10), aro, [x, 0.01, -0.165]));
+  cabeca.add(peca(new THREE.BoxGeometry(0.05, 0.008, 0.008), aro, [0, 0.015, -0.168]));
+  // Colar de contas e gola branca
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (0.15 + (i / 6) * 0.7);
+    g.add(peca(new THREE.SphereGeometry(0.014, 6, 4), mat('#fff8e8'), [Math.cos(a) * 0.12, 1.06 - Math.sin(a) * 0.03, -0.11 - Math.sin(a) * 0.02]));
+  }
+  g.add(peca(caixa(0.22, 0.05, 0.1, 0.02), mat('#ffffff'), [0, 1.08, -0.06]));
+  return g;
+}
+
+/**
  * Monta a central inteira.
  * @param {Paleta} cor
- * @returns {{ grupo: THREE.Group, areas: Record<'fila' | 'chamada' | 'mapa' | 'telao', Area>,
- *   enquadramentos: { mesa: Retangulo, telao: Retangulo }, objetos: Record<string, THREE.Object3D>,
+ * @returns {{ grupo: THREE.Group, areas: Record<'fila' | 'chamada' | 'mapa' | 'telao' | 'jornal' | 'prancheta', Area>,
+ *   enquadramentos: { mesa: Retangulo, telao: Retangulo, jornal: Retangulo & { normal: [number, number, number] }, maquete: import('./camera.js').Pose }, objetos: Record<string, THREE.Object3D>,
  *   mostrar: { ar: (estado: 'ligado' | 'maximo' | 'quebrado') => void, relogio: (hora: string, dia: string) => void, goteira: (sim: boolean) => void } }}
  */
 export function montarSala(cor) {
@@ -685,7 +705,7 @@ export function montarSala(cor) {
 
   // --- Colegas trabalhando, de frente para o operador
   const colega1 = montarColega(mat, cor, { pele: cor.pele1, camisa: cor.camisa2, cabelo: '#c25e2a', coque: true });
-  colega1.position.set(-1.85, 0, -1.4);
+  colega1.position.set(-1.5, 0, -1.75);
   colega1.rotation.y = Math.PI + 0.25;
   registrar('colega_1', colega1);
   const colega2 = montarColega(mat, cor, { pele: cor.pele3, camisa: cor.camisa1, cabelo: cor.cabelo });
@@ -708,7 +728,7 @@ export function montarSala(cor) {
     return registrar(nome, g);
   };
   planta('planta_1', X_DIR - 0.45, -1.45, 1.1);
-  planta('planta_2', X_ESQ + 0.45, 2.15, 0.9);
+  planta('planta_2', X_ESQ + 0.4, 0.85, 0.9);
 
   // =============== Mesa do operador ===============
   const Z_MESA = 1.3;
@@ -879,6 +899,156 @@ export function montarSala(cor) {
 
   registrar('lixeira', peca(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 7, 1, true), mat(cor.metal), [-1.35, 0.18, 1.9]));
 
+
+
+  // =============== Dona Socorro, o jornal impresso e o canto da maquete (marco V3) ===============
+  // Mesa da Dona Socorro, à esquerda do operador, virada para ele
+  const mesaSocorro = new THREE.Group();
+  mesaSocorro.add(montarMesa(mat, cor, 1.4, 0.75));
+  const monitorSocorro = new THREE.Group();
+  monitorSocorro.add(peca(caixa(0.46, 0.38, 0.34, 0.05), mat(cor.monitorClaro), [0, 0, 0]));
+  monitorSocorro.add(peca(caixa(0.3, 0.26, 0.15, 0.04), mat(cor.monitorClaro), [0, 0, -0.22]));
+  monitorSocorro.add(peca(new THREE.PlaneGeometry(0.36, 0.27), mat('#bfe3f2'), [0, 0.01, 0.171]));
+  monitorSocorro.position.set(0.25, 1.0, -0.12);
+  mesaSocorro.add(monitorSocorro);
+  mesaSocorro.add(peca(new THREE.CylinderGeometry(0.05, 0.045, 0.11, 8), mat('#e8664a'), [-0.4, 0.835, 0.12]));
+  mesaSocorro.add(peca(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 7), mat(cor.vaso), [-0.55, 0.83, -0.2]));
+  mesaSocorro.add(peca(new THREE.IcosahedronGeometry(0.09, 0), mat(cor.folhas), [-0.55, 0.95, -0.2]));
+  const placaSupervisora = quadro(
+    0.3,
+    0.06,
+    texturaDesenhada(300, 60, (ctx) => {
+      ctx.fillStyle = '#f7e7b4';
+      ctx.fillRect(0, 0, 300, 60);
+      ctx.fillStyle = cor.texto;
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 28px system-ui, sans-serif';
+      ctx.fillText('SUPERVISORA', 150, 40);
+    })
+  );
+  placaSupervisora.position.set(-0.1, 0.83, 0.33);
+  placaSupervisora.rotation.x = -0.5;
+  mesaSocorro.add(placaSupervisora);
+  const cadeiraSocorro = montarCadeira(mat, cor, '#8e5aa8');
+  cadeiraSocorro.position.set(0, 0, 0.62);
+  mesaSocorro.add(cadeiraSocorro);
+  mesaSocorro.position.set(-2.35, 0, 1.75);
+  mesaSocorro.rotation.y = -Math.PI / 2;
+  registrar('mesa_socorro', mesaSocorro);
+  const socorro = montarSocorro(mat, cor);
+  socorro.position.set(-2.95, 0, 1.75);
+  socorro.rotation.y = -Math.PI / 2;
+  registrar('socorro', socorro);
+
+  // Jornal da manhã impresso, apoiado no monitor do meio (só aparece na tela do jornal)
+  const centroJornal = new THREE.Vector3(0, 1.0, 1.4);
+  const olhoNaMesa = new THREE.Vector3(0, 1.62, 2.2);
+  const jornalImpresso = new THREE.Group();
+  jornalImpresso.add(peca(new THREE.BoxGeometry(JORNAL.largura * JORNAL.escala + 0.03, JORNAL.altura * JORNAL.escala + 0.03, 0.006), mat(cor.cartaz), [0, 0, -0.004]));
+  jornalImpresso.position.copy(centroJornal);
+  jornalImpresso.lookAt(olhoNaMesa);
+  jornalImpresso.visible = false;
+  jornalImpresso.name = 'jornal_impresso';
+  sala.add(jornalImpresso);
+  const normalJornal = olhoNaMesa.clone().sub(centroJornal).normalize();
+  areas.jornal = {
+    posicao: /** @type {[number, number, number]} */ (centroJornal.clone().addScaledVector(normalJornal, 0.002).toArray()),
+    rotacaoY: 0,
+    rotacao: /** @type {[number, number, number]} */ ([jornalImpresso.rotation.x, jornalImpresso.rotation.y, jornalImpresso.rotation.z]),
+    largura: JORNAL.largura,
+    altura: JORNAL.altura,
+    escala: JORNAL.escala
+  };
+
+  // Canto da maquete: mesa comprida perto da parede da esquerda e um cavalete com a prancheta.
+  // A câmera olha para -x; a prancheta fica à esquerda da tela e a maquete à direita.
+  const cameraMaquete = { posicao: /** @type {[number, number, number]} */ ([-1.0, 1.55, 0.2]), alvo: /** @type {[number, number, number]} */ ([-2.9, 0.95, 0.2]) };
+  const mesaMaquete = montarMesa(mat, cor, 1.5, 0.8);
+  mesaMaquete.position.set(-2.85, 0, -0.35);
+  mesaMaquete.rotation.y = Math.PI / 2;
+  registrar('mesa_maquete', mesaMaquete);
+
+  const frente = new THREE.Vector3(...cameraMaquete.alvo).sub(new THREE.Vector3(...cameraMaquete.posicao)).normalize();
+  const direita = new THREE.Vector3().crossVectors(frente, new THREE.Vector3(0, 1, 0)).normalize();
+  const olhoMaquete = new THREE.Vector3(...cameraMaquete.posicao);
+  const centroPrancheta = olhoMaquete.clone().addScaledVector(frente, 1.08).addScaledVector(direita, -0.34).add(new THREE.Vector3(0, 0.02, 0));
+  const wP = PRANCHETA.largura * PRANCHETA.escala;
+  const hP = PRANCHETA.altura * PRANCHETA.escala;
+  const cavalete = new THREE.Group();
+  cavalete.add(peca(caixa(wP + 0.06, hP + 0.06, 0.03, 0.01), mat(cor.cortica), [0, 0, -0.02]));
+  cavalete.add(peca(new THREE.BoxGeometry(wP + 0.12, 0.03, 0.06), mat(cor.pernas), [0, -hP / 2 - 0.03, 0.0]));
+  cavalete.position.copy(centroPrancheta);
+  // Paralela à tela (de frente para quem olha, sem ficar torta na perspectiva)
+  cavalete.lookAt(centroPrancheta.clone().sub(frente));
+  // Pernas até o chão, no próprio objeto (a origem é o centro da prancheta)
+  const alturaPernas = centroPrancheta.y;
+  for (const [x, z, inc] of [
+    [-wP / 2, -0.02, 0.12],
+    [wP / 2, -0.02, -0.12],
+    [0, -0.25, 0]
+  ])
+    cavalete.add(peca(new THREE.CylinderGeometry(0.015, 0.02, alturaPernas + 0.2, 5), mat(cor.pernas), [x * 0.9, -alturaPernas / 2 + 0.02, z], [z < -0.1 ? -0.35 : 0, 0, inc]));
+  registrar('cavalete', cavalete);
+  areas.prancheta = {
+    posicao: /** @type {[number, number, number]} */ (centroPrancheta.clone().addScaledVector(frente, -0.002).toArray()),
+    rotacaoY: 0,
+    rotacao: /** @type {[number, number, number]} */ ([cavalete.rotation.x, cavalete.rotation.y, cavalete.rotation.z]),
+    largura: PRANCHETA.largura,
+    altura: PRANCHETA.altura,
+    escala: PRANCHETA.escala
+  };
+
+  // A maquete de Porto Ameno (base). As obras são do jogo e entram por cima (maquete.js).
+  const MAQ_L = 0.6;
+  const MAQ_P = (MAQ_L * 470) / 400;
+  /** Ponto do mapa do jogo (400 × 470) na maquete; +x = direita de quem olha, -z = fundo. */
+  const naMaquete = (/** @type {number} */ mx, /** @type {number} */ my) => [(mx / 400 - 0.5) * MAQ_L, (my / 470 - 0.5) * MAQ_P];
+  const maquete = new THREE.Group();
+  maquete.add(peca(caixa(MAQ_L + 0.08, 0.04, MAQ_P + 0.08, 0.01), mat(cor.pernas), [0, 0.02, 0]));
+  const lote = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ c, alto = 0.012) => {
+    const [cx, cz] = naMaquete(x + w / 2, y + h / 2);
+    maquete.add(peca(new THREE.BoxGeometry((w / 400) * MAQ_L, alto, (h / 470) * MAQ_P), mat(c), [cx, 0.04 + alto / 2, cz]));
+  };
+  lote(0, 432, 400, 38, '#6aa7d8', 0.006);
+  lote(16, 16, 178, 132, '#9fcf7f');
+  lote(206, 16, 178, 132, '#e8d49a');
+  lote(180, 160, 204, 200, '#d6d3cf');
+  lote(16, 372, 368, 60, '#f1e1b0');
+  // Morro da Vista em degraus
+  [0.02, 0.04, 0.06].forEach((alto, i) => lote(16 + i * 22, 176 + i * 30, 152 - i * 44, 184 - i * 60, ['#c9b79b', '#bba987', '#a99673'][i], alto));
+  // Rio da Beira-Rio
+  [[226, 148, 236, 230], [236, 230, 236, 300], [236, 300, 210, 372]].forEach(([x1, y1, x2, y2]) => {
+    const [a, b] = naMaquete(x1, y1);
+    const [c, d] = naMaquete(x2, y2);
+    const seg = peca(new THREE.BoxGeometry(0.014, 0.004, Math.hypot(c - a, d - b) + 0.01), mat('#6aa7d8'), [(a + c) / 2, 0.054, (b + d) / 2]);
+    seg.rotation.y = Math.atan2(c - a, d - b);
+    maquete.add(seg);
+  });
+  // Prédios do Centro, árvores do Parque, cactos da Serra, coqueiros da Orla e a central
+  [[200, 180, 0.05], [235, 200, 0.08], [270, 175, 0.06], [310, 215, 0.1], [350, 180, 0.05], [205, 280, 0.07], [280, 270, 0.05], [330, 300, 0.04]].forEach(([x, y, alto]) => {
+    const [cx, cz] = naMaquete(x, y);
+    maquete.add(peca(new THREE.BoxGeometry(0.025, alto, 0.025), mat(['#f1dfc2', '#b9c7d6', '#e8b48f'][Math.round(x) % 3]), [cx, 0.052 + alto / 2, cz]));
+  });
+  [[50, 50], [90, 100], [130, 45], [170, 120], [40, 125]].forEach(([x, y]) => {
+    const [cx, cz] = naMaquete(x, y);
+    maquete.add(peca(new THREE.IcosahedronGeometry(0.017, 0), mat('#2f8a3e'), [cx, 0.07, cz]));
+  });
+  [[230, 60], [330, 60], [370, 130]].forEach(([x, y]) => {
+    const [cx, cz] = naMaquete(x, y);
+    maquete.add(peca(new THREE.CylinderGeometry(0.004, 0.005, 0.03, 5), mat('#5a8a3a'), [cx, 0.068, cz]));
+  });
+  [[40, 395], [365, 395]].forEach(([x, y]) => {
+    const [cx, cz] = naMaquete(x, y);
+    maquete.add(peca(new THREE.CylinderGeometry(0.003, 0.004, 0.04, 4), mat('#6b4a2a'), [cx, 0.072, cz]));
+    maquete.add(peca(new THREE.ConeGeometry(0.014, 0.01, 5), mat('#2f5a3a'), [cx, 0.095, cz]));
+  });
+  {
+    const [cx, cz] = naMaquete(CENTRAL.x, CENTRAL.y);
+    maquete.add(peca(caixa(0.04, 0.03, 0.03, 0.005), mat(cor.alerta), [cx, 0.067, cz]));
+  }
+  maquete.position.set(-2.85, 0.81, -0.3);
+  maquete.rotation.y = Math.PI / 2; // o fundo da maquete (-z) aponta para a parede (-x)
+  registrar('maquete', maquete);
 
   // =============== Reações ao jogo (marco V2) ===============
   // Tudo aqui é "dinâmico": continua valendo quando um modelo .glb substitui o objeto.
@@ -1057,11 +1227,179 @@ export function montarSala(cor) {
     }
     const [xCentral, yCentral] = noQuadro(CENTRAL);
 
+    // --- Maquete: obras (do jogo), a segunda maquete do final e as placas
+    /** @type {Map<string, THREE.Material>} */
+    const fantasmas = new Map();
+    const matFantasma = (/** @type {string} */ c) => {
+      if (!fantasmas.has(c)) fantasmas.set(c, new THREE.MeshLambertMaterial({ color: c, flatShading: true, transparent: true, opacity: 0.45, depthWrite: false }));
+      return /** @type {THREE.Material} */ (fantasmas.get(c));
+    };
+    const CHAO = 0.052;
+    const CORES_ORGAO = { 190: '#3f6fd8', 192: '#f4f4f4', 193: '#e23b3b', 199: '#f28b30' };
+    /** @param {import('./maquete.js').ObraNaMaquete} o */
+    function criarObra(o) {
+      const g = dinamico(new THREE.Group());
+      const m = o.estado === 'pronta' ? mat : matFantasma;
+      const pts = o.pontos.map(([x, y]) => naMaquete(x, y));
+      const em = (/** @type {THREE.Object3D} */ obj, /** @type {number[]} */ [x, z], y = 0) => {
+        obj.position.set(x, CHAO + y, z);
+        g.add(obj);
+      };
+      switch (o.forma) {
+        case 'arvores':
+          for (const p of pts) {
+            em(new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.02, 5), m('#6b4a2a')), p, 0.01);
+            em(new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.04, 6), m('#3fa34d')), p, 0.038);
+          }
+          break;
+        case 'bebedouros':
+          for (const p of pts) {
+            em(new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.025, 6), m('#3f8fd8')), p, 0.0125);
+            em(new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.012, 6), m('#ffffff')), p, 0.035);
+          }
+          break;
+        case 'abrigo':
+          em(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.045), m('#9fd8f0')), pts[0], 0.0175);
+          em(new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.02, 4), m('#ffffff')), pts[0], 0.045);
+          break;
+        case 'drenagem':
+          for (let i = 0; i < pts.length - 1; i++) {
+            const [a, b] = pts[i];
+            const [c, d] = pts[i + 1];
+            const canal = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.006, Math.hypot(c - a, d - b) + 0.01), m('#6f7782'));
+            canal.rotation.y = Math.atan2(c - a, d - b);
+            em(canal, [(a + c) / 2, (b + d) / 2], 0.004);
+          }
+          for (const p of pts) em(new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.018), m('#2b2b2b')), p, 0.009);
+          break;
+        case 'antena':
+          em(new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.006, 0.11, 5), m('#7b8794')), pts[0], 0.115);
+          em(new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), m('#e23b3b')), pts[0], 0.175);
+          break;
+        case 'bombeiros':
+          em(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.04), m('#e23b3b')), pts[0], 0.0175);
+          em(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 0.014), m('#ffffff')), [pts[0][0], pts[0][1] + 0.035], 0.006);
+          break;
+        case 'cisternas':
+          for (const p of pts) em(new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 8), m('#2fa3a3')), p, 0.015);
+          break;
+        case 'barreira': {
+          const [[a, b], [c, d]] = pts;
+          const muro = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(c - a, d - b), 0.02, 0.01), m('#8a8f98'));
+          em(muro, [(a + c) / 2, (b + d) / 2], 0.0);
+          break;
+        }
+        case 'veiculo':
+          em(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.014, 0.016), m(CORES_ORGAO[/** @type {keyof typeof CORES_ORGAO} */ (o.orgao)] ?? '#ffffff')), pts[0], 0.007);
+          break;
+      }
+      // Em obras: cone de obra ao lado. Planejada: bandeirinha. (Além da transparência.)
+      const [px, pz] = pts[0];
+      if (o.estado === 'em_obras') {
+        em(new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.022, 6), mat('#ff8a1e')), [px + 0.03, pz], 0.011);
+      } else if (o.estado === 'planejada') {
+        em(new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.06, 4), mat(cor.texto)), [px + 0.03, pz], 0.03);
+        em(new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.002), mat('#ffe14d')), [px + 0.041, pz], 0.052);
+      }
+      return g;
+    }
+
+    /** Placa em pé na frente da maquete. */
+    function criarPlaca() {
+      const textura = texturaDesenhada(320, 64, () => {});
+      const placa = dinamico(new THREE.Group());
+      placa.add(peca(new THREE.PlaneGeometry(0.32, 0.064), new THREE.MeshLambertMaterial({ map: textura }), [0, 0.06, 0]));
+      placa.add(peca(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 4), mat(cor.texto), [0, 0.03, -0.002]));
+      placa.position.set(0, 0.04, MAQ_P / 2 + 0.03);
+      placa.rotation.x = -0.25;
+      placa.visible = false;
+      return {
+        placa,
+        /** @param {string} texto */
+        escrever(texto) {
+          const ctx = /** @type {CanvasRenderingContext2D} */ (textura.image.getContext('2d'));
+          ctx.fillStyle = '#fffaf0';
+          ctx.fillRect(0, 0, 320, 64);
+          ctx.strokeStyle = cor.texto;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(2, 2, 316, 60);
+          ctx.fillStyle = cor.texto;
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 26px system-ui, sans-serif';
+          ctx.fillText(texto, 160, 42);
+          textura.needsUpdate = true;
+        }
+      };
+    }
+
+    const POSICAO_MAQUETE = objetos.maquete.position.clone();
+    /** @type {{ grupo: THREE.Object3D, obras: THREE.Object3D | null, chave: string, placa: ReturnType<typeof criarPlaca> }[]} */
+    const maquetes = [];
+    function prepararMaquetes() {
+      for (const m of maquetes) m.grupo.remove(m.placa.placa);
+      if (maquetes[1]) sala.remove(maquetes[1].grupo);
+      maquetes.length = 0;
+      const sua = objetos.maquete;
+      const outra = new THREE.Group();
+      for (const filho of sua.children) if (!filho.userData.dinamico) outra.add(filho.clone());
+      outra.name = 'maquete_poderia';
+      outra.rotation.copy(sua.rotation);
+      outra.visible = false;
+      sala.add(outra);
+      for (const grupo of [sua, outra]) {
+        const placa = criarPlaca();
+        grupo.add(placa.placa);
+        maquetes.push({ grupo, obras: null, chave: '', placa });
+      }
+    }
+    prepararMaquetes();
+
+    /** @param {number} i @param {import('./maquete.js').ObraNaMaquete[]} lista */
+    function mostrarObras(i, lista) {
+      const m = maquetes[i];
+      const chave = JSON.stringify(lista.map((o) => [o.id, o.estado]));
+      if (chave === m.chave) return;
+      m.chave = chave;
+      if (m.obras) m.grupo.remove(m.obras);
+      m.obras = dinamico(new THREE.Group());
+      for (const o of lista) m.obras.add(criarObra(o));
+      m.grupo.add(m.obras);
+    }
+
+    /**
+     * @param {{ modo: 'normal' | 'investimentos' | 'final', sua: import('./maquete.js').ObraNaMaquete[],
+     *   outra: import('./maquete.js').ObraNaMaquete[] | null }} p
+     */
+    function mostrarMaquete({ modo, sua, outra }) {
+      const [a, b] = maquetes;
+      mostrarObras(0, sua);
+      a.grupo.position.copy(POSICAO_MAQUETE);
+      a.grupo.scale.setScalar(1);
+      b.grupo.visible = false;
+      a.placa.placa.visible = false;
+      b.placa.placa.visible = false;
+      if (modo === 'investimentos') {
+        a.grupo.scale.setScalar(1.15);
+      } else if (modo === 'final') {
+        a.grupo.position.set(POSICAO_MAQUETE.x, POSICAO_MAQUETE.y, -0.06);
+        a.grupo.scale.setScalar(0.7);
+        b.grupo.position.set(POSICAO_MAQUETE.x, POSICAO_MAQUETE.y, -0.62);
+        b.grupo.scale.setScalar(0.7);
+        b.grupo.visible = true;
+        mostrarObras(1, outra ?? []);
+        a.placa.escrever('SUA PORTO AMENO');
+        b.placa.escrever(outra ? 'A QUE PODERIA TER SIDO' : 'CALCULANDO…');
+        a.placa.placa.visible = true;
+        b.placa.placa.visible = true;
+      }
+    }
+
     // Partes com nome dentro dos modelos (procuradas de novo quando um .glb entra)
     /** @type {{ helice: THREE.Object3D | null, baseTelefone: number }} */
     const partes = { helice: null, baseTelefone: objetos.telefone.position.y };
     function renovar() {
       partes.helice = objetos.ventilador.getObjectByName('helice') ?? null;
+      prepararMaquetes(); // a segunda maquete é cópia da primeira: copia de novo se o modelo mudou
     }
     renovar();
 
@@ -1145,7 +1483,10 @@ export function montarSala(cor) {
       atualizar,
       renovar,
       /** @param {number} t @param {number} duracao */
-      tocarTelefone: (t, duracao) => (tocandoAte = t + duracao)
+      tocarTelefone: (t, duracao) => (tocandoAte = t + duracao),
+      mostrarMaquete,
+      /** @param {boolean} sim */
+      mostrarJornal: (sim) => (jornalImpresso.visible = sim)
     };
   }
 
@@ -1158,10 +1499,12 @@ export function montarSala(cor) {
   const base = 0.8;
   return {
     grupo: sala,
-    areas: /** @type {Record<'fila' | 'chamada' | 'mapa' | 'telao', Area>} */ (areas),
+    areas: /** @type {Record<'fila' | 'chamada' | 'mapa' | 'telao' | 'jornal' | 'prancheta', Area>} */ (areas),
     enquadramentos: {
       mesa: { centro: [(xEsq + xDir) / 2, (topo + base) / 2, zPontas], largura: xDir - xEsq + 0.02, altura: topo - base },
-      telao: { centro: areas.telao.posicao, largura: telaoLargura + 0.2, altura: telaoAltura + 0.2 }
+      telao: { centro: areas.telao.posicao, largura: telaoLargura + 0.2, altura: telaoAltura + 0.2 },
+      jornal: { centro: areas.jornal.posicao, largura: JORNAL.largura * JORNAL.escala + 0.04, altura: JORNAL.altura * JORNAL.escala + 0.04, normal: /** @type {[number, number, number]} */ (normalJornal.toArray()) },
+      maquete: cameraMaquete
     },
     objetos,
     mostrar: { ar: mostrarAr, relogio: mostrarRelogio, goteira: (sim) => (goteira.visible = sim) },

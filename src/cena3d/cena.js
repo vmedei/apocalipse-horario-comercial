@@ -13,16 +13,19 @@
 import * as THREE from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { montarSala, PALETA_PADRAO } from './modelos.js';
-import { FOV, duracaoTransicao, interpolarPose, arcoDoVoo, poseDaSala, poseDeFrente } from './camera.js';
+import { FOV, duracaoTransicao, interpolarPose, arcoDoVoo, poseDaSala, poseDeFrente, ajustarAoAspecto } from './camera.js';
 import { planoDaTela, cabemMonitores, textoDoRelogio } from './layout.js';
 import { reduzirMovimento } from './suporte.js';
 import { estado } from '../estado.js';
-import { ouvir } from '../eventos.js';
+import { ouvir, ultimoEmitido } from '../eventos.js';
 import { DIAS } from '../dados/chamadas.js';
 import escritorio from '../dados/escritorio.json';
 import orgaos from '../dados/orgaos.json';
 import { BALANCO } from '../config/balanco.js';
 import { estadoDaSala } from './estado_sala.js';
+import { obrasDaMaquete } from './maquete.js';
+import { instalarBustoDaSocorro } from './socorro_hud.js';
+import investimentos from '../dados/investimentos.json';
 
 /** @typedef {import('./camera.js').Pose} Pose @typedef {import('./layout.js').Enquadramento} Enquadramento */
 
@@ -32,7 +35,8 @@ const QUADROS_POR_SEGUNDO = 30; // basta para o balanço lento do menu e poupa c
  * desenha certo mas erra o clique (a perspectiva do CSS perde precisão).
  */
 const MM = 1000;
-const NOMES_DAS_AREAS = /** @type {const} */ (['fila', 'chamada', 'mapa', 'telao']);
+const NOMES_DAS_AREAS = /** @type {const} */ (['fila', 'chamada', 'mapa', 'telao', 'jornal', 'prancheta']);
+const MONITORES_DA_MESA = new Set(['fila', 'chamada', 'mapa']);
 
 /** Lê uma variável CSS do <body> (as cores mudam com o dia). */
 function corCSS(nome, padrao) {
@@ -124,7 +128,7 @@ export function instalarSala() {
   for (const nome of NOMES_DAS_AREAS) {
     const a = sala.areas[nome];
     const elemento = document.createElement('div');
-    elemento.className = `slot-3d slot-${nome}${nome === 'telao' ? '' : ' slot-monitor'}`;
+    elemento.className = `slot-3d slot-${nome}${MONITORES_DA_MESA.has(nome) ? ' slot-monitor' : ' slot-pagina'}`;
     elemento.dataset.area = nome;
     elemento.style.width = `${a.largura}px`;
     elemento.style.height = `${a.altura}px`;
@@ -135,7 +139,8 @@ export function instalarSala() {
     const objeto = new CSS3DObject(elemento);
     elemento.style.userSelect = '';
     objeto.position.set(...a.posicao).multiplyScalar(MM);
-    objeto.rotation.y = a.rotacaoY;
+    if (a.rotacao) objeto.rotation.set(...a.rotacao);
+    else objeto.rotation.y = a.rotacaoY;
     objeto.scale.setScalar(a.escala * MM);
     objeto.visible = false;
     cenaHtml.add(objeto);
@@ -151,6 +156,8 @@ export function instalarSala() {
   function poseDe(enq, t) {
     if (enq === 'mesa') return poseDeFrente(sala.enquadramentos.mesa, aspecto, { folga: 1.0, inclinacao: 0.12 });
     if (enq === 'telao') return poseDeFrente(sala.enquadramentos.telao, aspecto, { folga: 1.18 }); // com parede em volta
+    if (enq === 'jornal') return poseDeFrente(sala.enquadramentos.jornal, aspecto, { folga: 1.25 });
+    if (enq === 'maquete') return ajustarAoAspecto(sala.enquadramentos.maquete, aspecto);
     return poseDaSala(aspecto, balanco(t));
   }
 
@@ -240,8 +247,8 @@ export function instalarSala() {
     const anterior = enquadramento;
     corpo.toggle('na-sala', novo === 'sala');
     corpo.toggle('sala-oculta', novo === 'fora');
-    corpo.toggle('interface-na-sala', novo === 'mesa' || novo === 'telao');
-    corpo.toggle('interface-no-telao', novo === 'telao');
+    corpo.toggle('interface-na-sala', novo !== 'sala' && novo !== 'fora');
+    corpo.toggle('interface-no-telao', novo === 'telao' || novo === 'jornal' || novo === 'maquete');
     if (novo === anterior && !transicao) {
       desenhar();
       return;
@@ -301,10 +308,11 @@ export function instalarSala() {
     }
     const plano = planoDaTela(estado.tela, monitores);
     if (plano.telaInteira) {
-      for (const no of [...app.children]) mover(no, areas.telao.rolagem);
-      areas.telao.rolagem.scrollTop = 0;
-      // A Dona Socorro fala no HUD, não no telão.
-      for (const fala of [...areas.telao.rolagem.querySelectorAll('.fala-socorro')]) mover(fala, textoHud);
+      const destino = areas[plano.telaInteira].rolagem;
+      for (const no of [...app.children]) mover(no, destino);
+      destino.scrollTop = 0;
+      // A Dona Socorro fala no HUD, não no telão, no jornal nem na prancheta.
+      for (const fala of [...destino.querySelectorAll('.fala-socorro')]) mover(fala, textoHud);
     }
     for (const [monitor, blocos] of Object.entries(plano.monitores)) {
       for (const bloco of blocos ?? []) {
@@ -317,6 +325,8 @@ export function instalarSala() {
     if (estado.tela === 'jornal' || estado.tela === 'menu') horaNaParede = '08:00';
     if (estado.tela !== 'jogo') quadroDoJogo = null; // fora do expediente a mesa fica arrumada
     atualizarParede();
+    sala.reacoes.mostrarJornal(plano.enquadramento === 'jornal');
+    atualizarMaquete();
     mudarPara(plano.enquadramento);
   }
 
@@ -384,6 +394,35 @@ export function instalarSala() {
     ceuLuz.intensity = forcaCeu + raio;
     sol.intensity = forcaSol;
   }
+  // --- Maquete de Porto Ameno (marco V3)
+  const listaInvestimentos = /** @type {import('../sistemas/orcamento.js').Investimento[]} */ (/** @type {any} */ (investimentos));
+  function atualizarMaquete() {
+    const compras = estado.partida?.compras;
+    if (estado.tela === 'investimentos') {
+      const previa = ultimoEmitido('maquete_previa');
+      sala.reacoes.mostrarMaquete({
+        modo: 'investimentos',
+        sua: obrasDaMaquete({ compras: previa?.compras ?? compras, investimentos: listaInvestimentos, diaReferencia: estado.dia, escolhidos: previa?.escolhidos ?? [] }),
+        outra: null
+      });
+    } else if (estado.tela === 'final') {
+      const final = ultimoEmitido('maquete_final');
+      sala.reacoes.mostrarMaquete({
+        modo: 'final',
+        sua: obrasDaMaquete({ compras: final?.sua ?? compras, investimentos: listaInvestimentos, diaReferencia: Infinity }),
+        outra: final ? obrasDaMaquete({ compras: final.outra, investimentos: listaInvestimentos, diaReferencia: Infinity }) : null
+      });
+    } else {
+      sala.reacoes.mostrarMaquete({ modo: 'normal', sua: obrasDaMaquete({ compras, investimentos: listaInvestimentos, diaReferencia: estado.dia }), outra: null });
+    }
+  }
+  const redesenharMaquete = () => {
+    atualizarMaquete();
+    if (!rodando && enquadramento !== 'fora') desenhar();
+  };
+  ouvir('maquete_previa', redesenharMaquete);
+  ouvir('maquete_final', redesenharMaquete);
+
   ouvir('sala_jogo', (q) => {
     quadroDoJogo = q;
     // Sem animação contínua (movimento reduzido), redesenha no máximo duas vezes por segundo.
@@ -423,6 +462,9 @@ export function instalarSala() {
   pedirQuadro();
   // Modelos em arquivo (public/modelos/) entram por cima das formas do código, um a um.
   let redesenhoPedido = false;
+  // Busto da Dona Socorro nos balões de fala (HUD)
+  const busto = instalarBustoDaSocorro(sala.objetos.socorro, { reduzir });
+
   // Carregado à parte: a sala aparece antes, com as formas do código.
   import('./modelos3d.js')
     .then(({ carregarModelos }) =>
@@ -432,6 +474,8 @@ export function instalarSala() {
         requestAnimationFrame(() => {
           redesenhoPedido = false;
           sala.reacoes.renovar();
+          atualizarMaquete();
+          busto.renovar();
           if (!rodando && enquadramento !== 'fora') desenhar();
         });
       })

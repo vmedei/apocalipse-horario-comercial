@@ -715,10 +715,12 @@ Primeira versão (02/12/2026): sala com a mesa de frente para a parede e a câme
 **Pronto quando:** sem ler nada, dá para dizer em que dia a semana está e se a central está em apuros.
 
 ### Marco V3 · Personagens e telas na sala
-- [ ] Dona Socorro low poly na mesa ao lado; os balões de dica saem dela, com uma animação curta.
-- [ ] Jornal da manhã, relatório e investimentos ganham lugares próprios na sala, se ficarem melhores que o telão (por exemplo, o jornal impresso sobre a mesa e os investimentos na maquete).
-- [ ] Investimentos: uma **maquete de Porto Ameno** numa mesa lateral. As obras compradas aparecem nela (árvores, cisternas, drenagem, barreira) e ficam nos dias seguintes, para a adaptação virar algo que se vê.
-- [ ] Final da semana: a maquete da sua cidade ao lado da "que poderia ter sido".
+- [x] Dona Socorro low poly na mesa ao lado do operador (com a plaquinha "SUPERVISORA"). As falas continuam no HUD, e ela sai do retrato de cada balão com um saltinho e mexe a cabeça enquanto fala (busto 3D com o mesmo modelo da mesa; parada com movimento reduzido).
+- [x] Jornal da manhã impresso, apoiado no monitor do meio: a câmera olha para ele e depois sobe para os monitores.
+- [x] Investimentos numa prancheta, no cavalete ao lado de uma **maquete de Porto Ameno**. As obras escolhidas aparecem na hora (transparentes, com bandeirinha); as compradas ficam nos dias seguintes (com cone laranja enquanto estão em obras). Árvores, bebedouros, abrigo, drenagem, antena, bombeiros, cisternas, barreira e reforços de veículos.
+- [x] Final da semana na mesma prancheta, com a maquete da sua cidade ao lado da "que poderia ter sido" (as obras da estratégia oposta, da simulação do final).
+- [x] Relatório do dia, demissão, debriefing e "Sobre" continuam no telão.
+- [x] `cena3d/maquete.js` (onde cada obra fica e em que estado), com testes; modelos novos em arquivo: `socorro`, `mesa_socorro`, `maquete`, `mesa_maquete`, `cavalete`.
 
 **Como testar:** jogue a semana com `?vel=10` comprando obras diferentes a cada dia e veja a maquete crescer.
 

@@ -22,6 +22,7 @@ import eventos from '../dados/eventos.json';
 import previsao from '../dados/previsao.json';
 import { eventoInvestimento } from '../sistemas/telemetria.js';
 import { registrar } from '../telemetria.js';
+import { emitir } from '../eventos.js';
 
 /** @typedef {import('../sistemas/orcamento.js').Investimento} Investimento */
 
@@ -49,6 +50,8 @@ export function telaInvestimentos(container, dados) {
   const afetaAmanha = (inv) => chamadasAmanha.filter((c) => c.mitigada_por === inv.id && !c.arco).length;
 
   function desenhar() {
+    // A maquete da sala 3D (se estiver ligada) mostra as escolhas enquanto o jogador decide.
+    emitir('maquete_previa', { escolhidos: [...escolhidos], dia: proximo, compras: partida.compras ?? {} });
     const opcoes = opcoesDoDia(lista, partida, proximo, DIAS.length);
     const sobra = saldo(lista, escolhidos);
     restam.textContent = ` · restam ${reais(sobra)}`;
