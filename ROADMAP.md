@@ -671,12 +671,13 @@ Série acrescentada em 02/12/2026, depois do MVP. A central ganha uma **sala 3D 
 - **Testes:** a parte que decide o que a sala mostra (ângulo da câmera por tela, estado da sala a partir do expediente) fica em funções puras com testes no Vitest; o desenho é conferido no navegador.
 
 ### Marco V1 · A sala e a câmera
-- [ ] Adicionar `three` ao `package.json` e carregar `src/cena3d/` só quando o navegador tiver WebGL.
-- [ ] Sala low poly: mesa da central, cadeira de rodinhas, computador com monitor gordinho, teclado, headset, telefone vermelho, luminária, janela, quadro de cortiça com o mapa da cidade, planta, caneca e o cartaz "Dias sem colapso".
-- [ ] Menu por cima da sala, com a câmera girando devagar.
-- [ ] "Começar" leva a câmera até o monitor (cerca de 1,2 s) e a tela do jogo aparece no lugar do monitor. Em tela estreita (celular), a interface ocupa a tela toda e a sala aparece só nas transições.
-- [ ] `?sem3d` desliga a sala; sem WebGL, o jogo cai no 2D sem erro.
-- [ ] `cena3d/camera.js` com os ângulos de câmera por tela, testados.
+- [x] Adicionar `three` ao `package.json` e carregar `src/cena3d/` só quando o navegador tiver WebGL.
+- [x] Sala low poly: mesa da central, cadeira de rodinhas, computador com monitor gordinho, teclado, headset, telefone vermelho, luminária, janela, quadro de cortiça com o mapa da cidade, planta, caneca e o cartaz "Dias sem colapso".
+- [x] Menu por cima da sala, com a câmera girando devagar.
+- [x] "Começar" leva a câmera até o monitor (cerca de 1,2 s) e a tela do jogo aparece no lugar do monitor. Em tela estreita (celular), a interface ocupa a tela toda e a sala aparece só nas transições.
+- [x] `?sem3d` desliga a sala; sem WebGL, o jogo cai no 2D sem erro.
+- [x] `cena3d/camera.js` com os ângulos de câmera por tela, testados.
+- [x] Cores da sala nas variáveis `--sala-*` de `tema.css`; o fundo acompanha a cor do dia. A sala balança devagar a 30 quadros por segundo no menu e para de ser desenhada dentro do monitor.
 
 **Como testar:** abra o link no PC e no celular. Compare com `?sem3d`. Abra num computador mais fraco ou com a aceleração de hardware desligada no navegador e veja se o jogo continua fluido.
 

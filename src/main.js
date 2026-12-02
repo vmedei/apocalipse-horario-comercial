@@ -10,6 +10,7 @@ import './estilos/base.css';
 import './estilos/telas.css';
 import './estilos/jogo.css';
 import './estilos/debug.css';
+import './estilos/sala3d.css';
 
 import { registrarTela, irPara } from './roteador.js';
 import { telaMenu } from './telas/menu.js';
@@ -26,6 +27,7 @@ import { ouvir } from './eventos.js';
 import { instalarPainelDebug } from './debug/painel.js';
 import { estado, parametros } from './estado.js';
 import { textoVersao } from './versao.js';
+import { deveUsar3D, temWebGL } from './cena3d/suporte.js';
 
 registrarTela('menu', telaMenu);
 registrarTela('jogo', telaJogo);
@@ -53,3 +55,11 @@ instalarPainelDebug();
 // ?dia=N pula o menu e começa a semana naquele dia (pelo jornal da manhã).
 if (parametros.dia) novaSemana(parametros.dia);
 else irPara('menu');
+
+// Sala 3D (série V): baixada só depois que o jogo já abriu, e só se o navegador desenha 3D.
+// Sem ela (ou com ?sem3d), o jogo segue no visual 2D.
+if (deveUsar3D(parametros, temWebGL())) {
+  import('./cena3d/cena.js')
+    .then((m) => m.instalarSala())
+    .catch((erro) => console.warn('Sala 3D indisponível; seguindo em 2D.', erro));
+}

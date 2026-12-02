@@ -2,6 +2,32 @@
    Cada dia (classe dia-N no <body>) poderá mudar estas variáveis no Marco 3. */
 
 :root {
+  /* Sala 3D low poly (série V): cores lidas por src/cena3d/cena.js */
+  --sala-parede: #f1dfc2;
+  --sala-parede-lateral: #9cc9b9;
+  --sala-rodape: #5d4a3a;
+  --sala-piso: #c98e5d;
+  --sala-tapete: #e8664a;
+  --sala-mesa: #e3a35f;
+  --sala-pernas: #5d4a3a;
+  --sala-monitor: #ece3cc;
+  --sala-tela: #f6efe2;
+  --sala-teclado: #ddd2bb;
+  --sala-telefone: #e23b3b;
+  --sala-cadeira: #3f6fd8;
+  --sala-metal: #7b8794;
+  --sala-luminaria: #27b3a3;
+  --sala-vaso: #d8553a;
+  --sala-folhas: #4cae4f;
+  --sala-caneca: #f2c14c;
+  --sala-cortica: #b98656;
+  --sala-ceu: #8fd0f0;
+  --sala-predios: #6f87a6;
+  --sala-moldura: #ffffff;
+  --sala-cartaz: #fffaf0;
+  --sala-texto: #2b2b2b;
+  --sala-alerta: #e23b3b;
+
   --cor-fundo: #f6f6f4;
   --cor-superficie: #ffffff;
   --cor-superficie-suave: #eeeeec;

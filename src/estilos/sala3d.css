@@ -1,0 +1,63 @@
+/* Sala 3D (série V). Só vale quando src/cena3d/cena.js liga a sala (body.com-3d). */
+
+.sala-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+body.com-3d .sala-3d.pronta {
+  opacity: 1;
+}
+
+/* Fora do menu a câmera está "dentro" do monitor: a sala some e a interface ocupa a tela. */
+body.com-3d:not(.na-sala) .sala-3d {
+  visibility: hidden;
+}
+
+body.com-3d #app,
+body.com-3d #rodape-versao {
+  position: relative;
+  z-index: 1;
+}
+
+body.com-3d #app {
+  transition: opacity 0.35s ease;
+}
+
+/* Enquanto a câmera vai até o monitor, a próxima tela espera escondida. */
+body.transicao-3d #app {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* No menu, a sala aparece atrás; em tela larga o menu vai para a esquerda e a sala fica à direita. */
+@media (min-width: 60rem) {
+  body.com-3d.na-sala .tela-menu {
+    margin-left: 0;
+  }
+}
+
+body.com-3d.na-sala .tela-menu .logo,
+body.com-3d.na-sala .tela-menu .botao-menu,
+body.com-3d.na-sala .tela-menu .aviso {
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.12);
+}
+
+body.com-3d.na-sala #rodape-versao {
+  color: var(--cor-texto);
+  text-shadow: 0 0 4px var(--cor-superficie);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sala-3d,
+  body.com-3d #app {
+    transition: none;
+  }
+}
