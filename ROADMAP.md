@@ -189,7 +189,8 @@ apocalipse-horario-comercial/
 ├── referencias/                # wireframes e ilustrações de referência (não vão para o site)
 ├── public/
 │   └── assets/
-│       ├── img/                # mapa, retratos, escritório (webp/png)
+│       ├── img/                # mapa, retratos (webp/png)
+│       ├── modelos/            # modelos 3D CC0 em GLB (série V), listados em CREDITOS.md
 │       ├── audio/              # murmúrios, efeitos, trilhas
 │       └── fontes/
 ├── src/
@@ -231,6 +232,7 @@ apocalipse-horario-comercial/
 │   │   ├── final.js            # jornal especial + debriefing
 │   │   └── acessibilidade.js
 │   ├── ui/                     # cartao_chamada.js, botao_orgao.js, balao_socorro.js, mapa.js, grafico.js
+│   ├── cena3d/                 # sala 3D low poly (série V): cena.js, camera.js, modelos.js, estado_sala.js
 │   ├── debug/
 │   │   ├── painel.js           # painel ?debug
 │   │   └── erros.js            # painel vermelho com "Copiar erro"
@@ -654,6 +656,66 @@ O jogador precisa **investigar** antes de despachar: as falas iniciais ficam men
 
 **Pronto quando:** um colega consegue jogar do menu até o debriefing sem ajuda, só com o link, e a sessão gera um CSV válido. **Aqui o protótipo mínimo está completo.**
 
+### Incremento visual · sala 3D low poly (marcos V1 a V4)
+
+Série acrescentada em 02/12/2026, depois do MVP. A central ganha uma **sala 3D low poly com pegada divertida**, com mesa, computador, telefone, janela e Dona Socorro. A interface continua em HTML: a câmera leva o jogador até o monitor, e a tela do jogo aparece ali. Pode ser feita antes do Marco 7.
+
+**Regras da série**
+- **Tecnologia:** [Three.js](https://threejs.org/) (`three`, versão fixa `~0.187.0`), autorizada pelo dono do projeto em 02/12/2026. Continua sendo Vite + JavaScript, publicado no GitHub Pages; nada de motor instalado.
+- **Onde fica:** tudo do 3D em `src/cena3d/`, carregado por `import()` dinâmico. O jogo 2D abre primeiro e a sala chega depois, sem atrasar o início.
+- **O 3D é decorativo:** nenhuma informação fica só na sala. Tudo o que o jogador precisa (fila, Colapso, frota, falas) continua no HTML, que é legível e acessível. O canvas leva `aria-hidden="true"`.
+- **Estilo:** low poly, sombreamento chapado, proporções de brinquedo (monitor gordinho, telefone grande, cadeira de rodinhas exagerada), paleta saturada ligada às cores do dia (`--cor-dia`), cantos arredondados e humor nos objetos (o cartaz "Dias sem colapso", a planta que murcha, a caneca que esvazia).
+- **Modelos:** feitos em código com formas simples (`src/cena3d/modelos.js`), o que combina com o low poly e não depende de download. Modelos prontos com licença CC0 ([Kenney](https://kenney.nl), [Quaternius](https://quaternius.com)) podem entrar em `public/assets/modelos/` (formato GLB), com autor e licença listados em `CREDITOS.md`. Como o ambiente do Claude não acessa esses sites, os pacotes chegam anexados na conversa.
+- **Desempenho:** até 50 mil triângulos na cena, `devicePixelRatio` limitado a 1,5, desenho só quando algo muda e pausa com a aba escondida. Precisa rodar liso num computador modesto de escola.
+- **Sem 3D:** sem WebGL, com `?sem3d` ou (no Marco 8) pela tela de Acessibilidade, o jogo fica no visual 2D atual. Com `prefers-reduced-motion`, a câmera corta em vez de deslizar; com "sem piscar", nada pisca na sala.
+- **Testes:** a parte que decide o que a sala mostra (ângulo da câmera por tela, estado da sala a partir do expediente) fica em funções puras com testes no Vitest; o desenho é conferido no navegador.
+
+### Marco V1 · A sala e a câmera
+- [ ] Adicionar `three` ao `package.json` e carregar `src/cena3d/` só quando o navegador tiver WebGL.
+- [ ] Sala low poly: mesa da central, cadeira de rodinhas, computador com monitor gordinho, teclado, headset, telefone vermelho, luminária, janela, quadro de cortiça com o mapa da cidade, planta, caneca e o cartaz "Dias sem colapso".
+- [ ] Menu por cima da sala, com a câmera girando devagar.
+- [ ] "Começar" leva a câmera até o monitor (cerca de 1,2 s) e a tela do jogo aparece no lugar do monitor. Em tela estreita (celular), a interface ocupa a tela toda e a sala aparece só nas transições.
+- [ ] `?sem3d` desliga a sala; sem WebGL, o jogo cai no 2D sem erro.
+- [ ] `cena3d/camera.js` com os ângulos de câmera por tela, testados.
+
+**Como testar:** abra o link no PC e no celular. Compare com `?sem3d`. Abra num computador mais fraco ou com a aceleração de hardware desligada no navegador e veja se o jogo continua fluido.
+
+**Pronto quando:** o menu mostra a sala, a câmera chega ao monitor e o jogo funciona igual ao 2D; sem WebGL, nada quebra.
+
+### Marco V2 · A sala reage ao jogo
+- [ ] O telefone pula e acende a cada ligação que chega; a fila vira uma pilha de post-its na mesa.
+- [ ] O quadro de cortiça mostra miniaturas dos veículos saindo e voltando, ligadas às missões.
+- [ ] O Colapso aparece na sala: papéis se acumulando e uma luz de alerta que acende no fim (sem piscar quando o efeito estiver desligado).
+- [ ] O cartaz "Dias sem colapso" usa os dados da partida.
+- [ ] A janela e a sala mudam com o dia, no lugar da etiqueta de estado do escritório (`escritorio.json` ganha os campos da sala): céu limpo (dia 1); sol forte e ventilador girando (dia 2); chuva e goteira num balde (dia 3); céu laranja de fumaça (dia 4); tempestade e luz piscando (dia 5, respeitando o aviso de fotossensibilidade).
+- [ ] `cena3d/estado_sala.js`: função pura que transforma o expediente e o dia no estado da sala, com testes.
+
+**Como testar:** `?debug&dia=N` para cada dia, e os botões de Colapso 0% e 90% do painel de depuração.
+
+**Pronto quando:** sem ler nada, dá para dizer em que dia a semana está e se a central está em apuros.
+
+### Marco V3 · Personagens e telas na sala
+- [ ] Dona Socorro low poly na mesa ao lado; os balões de dica saem dela, com uma animação curta.
+- [ ] Jornal da manhã: a câmera desce até o jornal sobre a mesa.
+- [ ] Relatório do dia: a câmera vira para o quadro branco da parede.
+- [ ] Investimentos: uma **maquete de Porto Ameno** numa mesa lateral. As obras compradas aparecem nela (árvores, cisternas, drenagem, barreira) e ficam nos dias seguintes, para a adaptação virar algo que se vê.
+- [ ] Final da semana: a maquete da sua cidade ao lado da "que poderia ter sido".
+
+**Como testar:** jogue a semana com `?vel=10` comprando obras diferentes a cada dia e veja a maquete crescer.
+
+**Pronto quando:** cada tela tem seu lugar na sala e as obras compradas aparecem na maquete.
+
+### Marco V4 · Acabamento visual
+- [ ] Contorno de cartum nos objetos e luz de cada dia (manhã clara, fim de tarde alaranjado).
+- [ ] Sombras falsas baratas embaixo dos objetos, no lugar de sombras em tempo real.
+- [ ] Micro-animações divertidas: a cadeira gira ao começar, o monitor "liga" com efeito de tubo, um papel amassado cai na lixeira a cada despacho errado.
+- [ ] Tela de carregamento curta enquanto a sala chega.
+- [ ] Revisão de desempenho no PC modesto e no celular; capturas da sala para o vídeo e para o itch.io.
+
+**Como testar:** jogue um dia inteiro no PC modesto e no celular, com e sem `?sem3d`.
+
+**Pronto quando:** a sala está bonita, divertida e leve, e o jogo continua jogável do mesmo jeito sem ela.
+
 ### Marco 7 · Modo Hora Extra
 - [ ] `modelos_hora_extra.json`: modelos de chamada por evento e bairro, com variações de fala.
 - [ ] `gerador_hora_extra.js`: gera cada dia a partir dos modelos, com escalada (+15% chamadas/dia) e teto de 60% para a adaptação.
@@ -680,7 +742,7 @@ O jogador precisa **investigar** antes de despachar: as falas iniciais ficam men
 **Pronto quando:** dá para jogar um dia inteiro só com teclado, e o Lighthouse dá nota de acessibilidade de 90 ou mais.
 
 ### Marco 9 · Arte, áudio e acabamento
-- [ ] Substituir os placeholders pela arte 2D cartum (referência: ilustrações em `referencias/`), salva em `public/assets/img/` em WebP: mapa ilustrado, retratos dos personagens e fundo do escritório. Para enviar imagens novas, suba-as pelo próprio GitHub (*Add file → Upload files*) ou anexe na conversa com o Claude.
+- [ ] Substituir os placeholders pela arte 2D cartum (referência: ilustrações em `referencias/`), salva em `public/assets/img/` em WebP: mapa ilustrado e retratos dos personagens. O escritório fica com a sala 3D da série V. Para enviar imagens novas, suba-as pelo próprio GitHub (*Add file → Upload files*) ou anexe na conversa com o Claude.
 - [ ] Murmúrios: 3 ou 4 amostras curtas por emoção (calmo, irritado, nervoso, desesperado), sorteadas, com velocidade (`playbackRate`) diferente por personagem.
 - [ ] Trilha em camadas com a Web Audio API (calma → percussão → tensão, ligadas por dia), efeitos (telefone, sirene, chuva, trovão) e o zumbido do ar-condicionado, que some quando ele quebra.
 - [ ] O áudio só começa depois do primeiro clique (os navegadores bloqueiam som automático), com controle de volume e botão de mudo.
