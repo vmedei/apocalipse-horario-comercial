@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MONITORES, ESCALA_MONITOR, TELAO } from './layout.js';
+import { CENTROS, CENTRAL } from '../ui/mapa.js';
 
 /**
  * Cores da sala. Vêm das variáveis --sala-* de tema.css (lidas em cena.js); estes são os padrões.
@@ -162,59 +163,134 @@ function texturaDeTela(cor, tipo) {
   });
 }
 
-/** Céu de fim de tarde com mar, prédios e coqueiros, para as janelas. */
-function texturaDaJanela(cor, variante) {
-  return texturaDesenhada(384, 300, (ctx) => {
-    const ceu = ctx.createLinearGradient(0, 0, 0, 210);
-    ceu.addColorStop(0, '#5a4c9c');
-    ceu.addColorStop(0.55, cor.ceu);
-    ceu.addColorStop(1, '#ffd36e');
-    ctx.fillStyle = ceu;
-    ctx.fillRect(0, 0, 384, 300);
-    ctx.fillStyle = '#fff1b8';
-    ctx.beginPath();
-    ctx.arc(variante ? 90 : 300, 196, 42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#3d7fb3';
-    ctx.fillRect(0, 205, 384, 95);
-    ctx.fillStyle = '#ffd36e';
-    for (let i = 0; i < 5; i++) ctx.fillRect((variante ? 60 : 270) + (i % 2) * 20, 218 + i * 12, 60 - i * 8, 4);
-    // Prédios lá longe
-    ctx.fillStyle = cor.predios;
-    const predios = variante ? [[170, 70], [210, 110], [255, 60], [290, 130], [335, 85]] : [[0, 90], [40, 140], [85, 70], [125, 105]];
-    for (const [x, a] of predios) ctx.fillRect(x, 205 - a, 38, a);
-    ctx.fillStyle = '#ffd36e';
-    for (const [x, a] of predios) for (let y = 205 - a + 12; y < 195; y += 22) ctx.fillRect(x + 8, y, 7, 8);
-    // Coqueiros
-    const coqueiro = (x, base, alt, lado) => {
-      ctx.strokeStyle = '#3b2a3a';
-      ctx.lineWidth = 9;
-      ctx.lineCap = 'round';
+/** Como cada céu pinta a janela: gradiente, sol, mar, prédios e chuva. */
+const CEUS = {
+  limpo: { topo: '#5a4c9c', meio: null, base: '#ffd36e', sol: '#fff1b8', raioSol: 42, ySol: 196, mar: '#3d7fb3', reflexo: '#ffd36e', predios: null, janelas: '#ffd36e', chuva: 0 },
+  sol_forte: { topo: '#7fc4f0', meio: '#e8f4ff', base: '#fff6c8', sol: '#fffbe6', raioSol: 64, ySol: 70, mar: '#4aa3d8', reflexo: '#ffffff', predios: '#8a7f9c', janelas: '#d9d2e6', chuva: 0 },
+  chuva: { topo: '#5d6878', meio: '#8a95a5', base: '#a9b2bf', sol: null, raioSol: 0, ySol: 0, mar: '#4c6075', reflexo: '#7d8ea3', predios: '#4b5160', janelas: '#ffd36e', chuva: 60 },
+  fumaca: { topo: '#6b3a2a', meio: '#c26a35', base: '#e8a060', sol: '#ff5a2a', raioSol: 30, ySol: 120, mar: '#7a5a50', reflexo: '#d9773a', predios: '#5a3a3a', janelas: '#ffb347', chuva: 0 },
+  tempestade: { topo: '#1d2233', meio: '#3a4258', base: '#56607a', sol: null, raioSol: 0, ySol: 0, mar: '#2a3446', reflexo: '#4d5c75', predios: '#262a36', janelas: '#ffd36e', chuva: 140 }
+};
+
+/**
+ * Pinta a vista da janela: céu do dia, mar, prédios e coqueiros.
+ * @param {CanvasRenderingContext2D} ctx @param {Paleta} cor @param {boolean} variante
+ * @param {keyof typeof CEUS} [tipo]
+ */
+function desenharJanela(ctx, cor, variante, tipo = 'limpo') {
+  const c = CEUS[tipo] ?? CEUS.limpo;
+  ctx.clearRect(0, 0, 384, 300);
+  const ceu = ctx.createLinearGradient(0, 0, 0, 210);
+  ceu.addColorStop(0, c.topo);
+  ceu.addColorStop(0.55, c.meio ?? cor.ceu);
+  ceu.addColorStop(1, c.base);
+  ctx.fillStyle = ceu;
+  ctx.fillRect(0, 0, 384, 300);
+  if (tipo === 'fumaca') {
+    ctx.fillStyle = 'rgba(90, 60, 50, 0.45)';
+    for (let i = 0; i < 7; i++) {
       ctx.beginPath();
-      ctx.moveTo(x, base);
-      ctx.quadraticCurveTo(x + lado * 20, base - alt * 0.5, x + lado * 8, base - alt);
-      ctx.stroke();
-      ctx.fillStyle = '#2f5a3a';
-      const tx = x + lado * 8;
-      const ty = base - alt;
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3;
+      ctx.arc(30 + i * 55, 60 + (i % 3) * 30, 40 + (i % 2) * 15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (c.sol) {
+    ctx.fillStyle = c.sol;
+    ctx.beginPath();
+    ctx.arc(variante ? 90 : 300, c.ySol, c.raioSol, 0, Math.PI * 2);
+    ctx.fill();
+    if (tipo === 'sol_forte') {
+      ctx.strokeStyle = 'rgba(255, 220, 120, 0.8)';
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const x = variante ? 90 : 300;
         ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(tx + Math.cos(a) * 52, ty + Math.sin(a) * 26 + 10);
-        ctx.lineTo(tx + Math.cos(a + 0.35) * 30, ty + Math.sin(a + 0.35) * 14);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(x + Math.cos(a) * 76, c.ySol + Math.sin(a) * 76);
+        ctx.lineTo(x + Math.cos(a) * 100, c.ySol + Math.sin(a) * 100);
+        ctx.stroke();
       }
-    };
-    if (variante) {
-      coqueiro(40, 300, 170, 1);
-      coqueiro(120, 300, 120, -1);
-    } else {
-      coqueiro(330, 300, 180, -1);
-      coqueiro(220, 300, 110, 1);
+    }
+  }
+  ctx.fillStyle = c.mar;
+  ctx.fillRect(0, 205, 384, 95);
+  ctx.fillStyle = c.reflexo;
+  for (let i = 0; i < 5; i++) ctx.fillRect((variante ? 60 : 270) + (i % 2) * 20, 218 + i * 12, 60 - i * 8, 4);
+  // Prédios lá longe
+  ctx.fillStyle = c.predios ?? cor.predios;
+  const predios = variante ? [[170, 70], [210, 110], [255, 60], [290, 130], [335, 85]] : [[0, 90], [40, 140], [85, 70], [125, 105]];
+  for (const [x, a] of predios) ctx.fillRect(x, 205 - a, 38, a);
+  ctx.fillStyle = c.janelas;
+  for (const [x, a] of predios) for (let y = 205 - a + 12; y < 195; y += 22) ctx.fillRect(x + 8, y, 7, 8);
+  // Coqueiros (na tempestade, tortos de vento)
+  const vento = tipo === 'tempestade' ? 2.2 : tipo === 'chuva' ? 1.4 : 1;
+  const coqueiro = (x, base, alt, lado) => {
+    ctx.strokeStyle = '#3b2a3a';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.quadraticCurveTo(x + lado * 20 * vento, base - alt * 0.5, x + lado * 8 * vento * vento, base - alt);
+    ctx.stroke();
+    ctx.fillStyle = tipo === 'fumaca' ? '#5a4a2a' : '#2f5a3a';
+    const tx = x + lado * 8 * vento * vento;
+    const ty = base - alt;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + Math.cos(a) * 52 + (vento - 1) * 30, ty + Math.sin(a) * 26 + 10);
+      ctx.lineTo(tx + Math.cos(a + 0.35) * 30, ty + Math.sin(a + 0.35) * 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+  };
+  if (variante) {
+    coqueiro(40, 300, 170, 1);
+    coqueiro(120, 300, 120, -1);
+  } else {
+    coqueiro(330, 300, 180, -1);
+    coqueiro(220, 300, 110, 1);
+  }
+  if (tipo === 'tempestade') {
+    ctx.fillStyle = '#fff6a8';
+    ctx.beginPath();
+    const x = variante ? 250 : 120;
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x - 22, 70);
+    ctx.lineTo(x - 4, 70);
+    ctx.lineTo(x - 30, 150);
+    ctx.lineTo(x + 18, 55);
+    ctx.lineTo(x, 55);
+    ctx.lineTo(x + 16, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** Gotas de chuva em listras, numa textura transparente que se repete (e desce, se puder mexer). */
+function texturaDeChuva() {
+  const t = texturaDesenhada(128, 128, (ctx) => {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.strokeStyle = 'rgba(220, 235, 255, 0.85)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 37) % 128;
+      const y = (i * 53) % 128;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 6, y + 22);
+      ctx.stroke();
     }
   });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 2.4);
+  return t;
+}
+
+/** Vista de fim de tarde (a do arquivo .glb da janela); o céu de cada dia vai por cima. */
+function texturaDaJanela(cor, variante) {
+  return texturaDesenhada(384, 300, (ctx) => desenharJanela(ctx, cor, variante, 'limpo'));
 }
 
 /**
@@ -225,8 +301,12 @@ function texturaDaJanela(cor, variante) {
 function montarPessoa(mat, p) {
   const g = new THREE.Group();
   g.add(peca(caixa(0.4, 0.46, 0.26, 0.08), mat(p.camisa), [0, 0.86, 0.02]));
-  g.add(peca(new THREE.CapsuleGeometry(0.06, 0.28, 2, 6), mat(p.camisa), [-0.24, 0.84, -0.1], [-1.1, 0, 0.15]));
-  g.add(peca(new THREE.CapsuleGeometry(0.06, 0.28, 2, 6), mat(p.camisa), [0.24, 0.84, -0.1], [-1.1, 0, -0.15]));
+  // Nomes usados pela animação (V2): num modelo novo, use os mesmos nomes para os colegas se mexerem.
+  const bracoEsq = peca(new THREE.CapsuleGeometry(0.06, 0.28, 2, 6), mat(p.camisa), [-0.24, 0.84, -0.1], [-1.1, 0, 0.15]);
+  const bracoDir = peca(new THREE.CapsuleGeometry(0.06, 0.28, 2, 6), mat(p.camisa), [0.24, 0.84, -0.1], [-1.1, 0, -0.15]);
+  bracoEsq.name = 'braco_esq';
+  bracoDir.name = 'braco_dir';
+  g.add(bracoEsq, bracoDir);
   g.add(peca(caixa(0.36, 0.14, 0.42, 0.06), mat('#4a5568'), [0, 0.6, -0.1]));
   const cabeca = new THREE.Group();
   cabeca.add(peca(new THREE.IcosahedronGeometry(0.17, 1), mat(p.pele), [0, 0, 0]));
@@ -239,6 +319,7 @@ function montarPessoa(mat, p) {
   cabeca.add(peca(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 8), mat(p.fone), [0.18, 0, 0], [0, 0, Math.PI / 2]));
   cabeca.add(peca(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 4), mat(p.fone), [-0.12, -0.08, -0.1], [1.0, 0.5, 0]));
   cabeca.position.set(0, 1.27, 0);
+  cabeca.name = 'cabeca';
   g.add(cabeca);
   g.userData.cabeca = cabeca;
   return g;
@@ -465,8 +546,11 @@ export function montarSala(cor) {
   ar.position.set(2.25, 2.55, Z_FUNDO + 0.14);
   registrar('ar_condicionado', ar);
 
+  let arAtual = '';
   /** @param {'ligado' | 'maximo' | 'quebrado'} estadoAr */
   const mostrarAr = (estadoAr) => {
+    if (estadoAr === arAtual) return;
+    arAtual = estadoAr;
     const ligado = estadoAr !== 'quebrado';
     quebrado.visible = !ligado;
     ventoAr.visible = ligado;
@@ -512,9 +596,9 @@ export function montarSala(cor) {
       ctx.fillText('0', 128, 270);
     })
   );
-  cartaz.position.set(-3.1, 1.7, Z_FUNDO + 0.01);
+  cartaz.position.set(-3.1, 2.4, Z_FUNDO + 0.01);
   cartaz.rotation.z = -0.04;
-  registrar('cartaz', cartaz);
+  const cartazObj = registrar('cartaz', cartaz);
 
   // --- Relógio digital da central, na parede do fundo: hora do expediente e dia
   const relogio = new THREE.Group();
@@ -577,8 +661,8 @@ export function montarSala(cor) {
     [0.25, 0.12, cor.cadeira],
     [0.1, -0.2, cor.luminaria]
   ].forEach(([x, y, c]) => cortica.add(peca(new THREE.SphereGeometry(0.03, 6, 4), mat(/** @type {string} */ (c)), [/** @type {number} */ (x), /** @type {number} */ (y), 0.05])));
-  cortica.position.set(X_ESQ + 0.03, 1.7, -1.6);
-  cortica.rotation.y = Math.PI / 2;
+  cortica.position.set(X_DIR - 0.03, 1.65, 1.35); // parede da direita, ao lado da mesa do operador
+  cortica.rotation.y = -Math.PI / 2;
   registrar('quadro_cortica', cortica);
 
   // --- Bebedouro e um colega em pé, de caneca na mão
@@ -701,7 +785,7 @@ export function montarSala(cor) {
   teclado.position.set(0, TOPO + 0.02, zFrente);
   teclado.rotation.x = 0.06;
   registrar('teclado', teclado);
-  registrar('mouse', peca(caixa(0.07, 0.035, 0.11, 0.03), mat(cor.teclado), [0.38, TOPO + 0.018, zFrente + 0.02]));
+  registrar('mouse', peca(caixa(0.07, 0.035, 0.11, 0.03), mat(cor.teclado), [0.62, TOPO + 0.018, zFrente + 0.04]));
 
   const telefone = new THREE.Group();
   telefone.add(peca(caixa(0.26, 0.1, 0.22, 0.04), mat(cor.telefone), [0, 0, 0]));
@@ -712,8 +796,9 @@ export function montarSala(cor) {
   fone.position.set(0, 0.09, 0);
   telefone.add(fone);
   telefone.add(peca(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 8), mat(cor.cartaz), [0, 0.052, 0.07]));
-  telefone.position.set(0.78, TOPO + 0.05, zFrente + 0.02);
-  telefone.rotation.y = -0.4;
+  telefone.position.set(0.44, TOPO + 0.04, Z_MESA + 0.02); // embaixo dos monitores, à vista de quem está na cadeira
+  telefone.rotation.y = -0.3;
+  telefone.scale.setScalar(0.7);
   registrar('telefone', telefone);
 
   const caneca = new THREE.Group();
@@ -727,7 +812,7 @@ export function montarSala(cor) {
   headset.add(peca(new THREE.TorusGeometry(0.09, 0.014, 4, 10, Math.PI), mat(cor.texto), [0, 0, 0]));
   headset.add(peca(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 8), mat(cor.texto), [-0.09, -0.01, 0], [0, 0, Math.PI / 2]));
   headset.add(peca(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 8), mat(cor.texto), [0.09, -0.01, 0], [0, 0, Math.PI / 2]));
-  headset.position.set(0.5, TOPO + 0.03, zFrente + 0.06);
+  headset.position.set(0.86, TOPO + 0.03, zFrente + 0.04);
   headset.rotation.set(-Math.PI / 2, 0, 0.4);
   registrar('headset', headset);
 
@@ -794,13 +879,308 @@ export function montarSala(cor) {
 
   registrar('lixeira', peca(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 7, 1, true), mat(cor.metal), [-1.35, 0.18, 1.9]));
 
+
+  // =============== Reações ao jogo (marco V2) ===============
+  // Tudo aqui é "dinâmico": continua valendo quando um modelo .glb substitui o objeto.
+  const reacoes = montarReacoes();
+
+  /** Partes da sala que mudam com o expediente, presas aos objetos registrados. */
+  function montarReacoes() {
+    // Céu de cada dia, por cima da vista da janela, e chuva descendo
+    const chuva = texturaDeChuva();
+    const materialChuva = new THREE.MeshBasicMaterial({ map: chuva, transparent: true, depthWrite: false });
+    const ceus = [objetos.janela_1, objetos.janela_2].map((janela, i) => {
+      const textura = texturaDesenhada(384, 300, () => {});
+      const ceu = dinamico(peca(new THREE.PlaneGeometry(1.5, 1.15), new THREE.MeshBasicMaterial({ map: textura }), [0, 0, 0.007]));
+      const gotas = dinamico(peca(new THREE.PlaneGeometry(1.5, 1.15), materialChuva, [0, 0, 0.009]));
+      gotas.visible = false;
+      janela.add(ceu, gotas);
+      return { textura, gotas, variante: i === 0 };
+    });
+
+    // Post-its: um por ligação na fila, colados na borda de fora do monitor da fila (à vista de quem joga)
+    const coresPostit = ['#ffe14d', '#ff8fb1', '#9be37a', '#7fd3ff'];
+    const monitorFila = objetos.monitor_fila;
+    const alturaFila = MONITORES.fila.altura * ESCALA_MONITOR;
+    const bordaFila = -(MONITORES.fila.largura * ESCALA_MONITOR) / 2 - BORDA;
+    const postits = [];
+    for (let i = 0; i < 8; i++) {
+      const y = alturaFila / 2 - 0.04 - i * ((alturaFila - 0.08) / 7);
+      const p = dinamico(peca(new THREE.BoxGeometry(0.065, 0.065, 0.004), mat(coresPostit[i % 4]), [bordaFila - 0.018 - (i % 2) * 0.008, y, 0.004], [0, 0, Math.sin(i * 1.9) * 0.18]));
+      p.visible = false;
+      monitorFila.add(p);
+      postits.push(p);
+    }
+
+    // Papéis se acumulando com o Colapso
+    // (primeiro na frente dos monitores, onde quem joga vê; depois pelo resto da mesa)
+    const pilhas = [
+      [-0.22, -0.12],
+      [0.2, -0.1],
+      [-0.6, -0.05],
+      [0.84, -0.06],
+      [-0.98, 0.18],
+      [1.0, 0.3]
+    ].map(([x, z], i) => {
+      const pilha = dinamico(new THREE.Group());
+      const folhas = 3 + (i % 2) * 2;
+      const [l, p] = i < 4 ? [0.15, 0.2] : [0.21, 0.29]; // na frente dos monitores, folhas menores
+      for (let f = 0; f < folhas; f++) pilha.add(peca(new THREE.BoxGeometry(l, 0.012, p), mat(f % 4 === 3 ? '#fff0b3' : cor.cartaz), [Math.sin(f * 3.1) * 0.015, f * 0.013, 0], [0, Math.sin(f * 2.7 + i) * 0.35, 0]));
+      pilha.position.set(x, TOPO + 0.006, z);
+      pilha.visible = false;
+      mesa.add(pilha);
+      return pilha;
+    });
+
+    // Placa ALERTA no alto do telão e uma sirene em cima dele
+    const telaoObj = objetos.telao;
+    const faixa = dinamico(
+      quadro(
+        telaoLargura,
+        0.3,
+        texturaDesenhada(512, 70, (ctx) => {
+          ctx.fillStyle = cor.alerta;
+          ctx.fillRect(0, 0, 512, 70);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 40px system-ui, sans-serif';
+          ctx.fillText('⚠ ALERTA · CENTRAL EM COLAPSO', 256, 49);
+        }),
+        true
+      )
+    );
+    faixa.position.set(0, telaoAltura / 2 - 0.15, 0.016);
+    faixa.visible = false;
+    const luzSirene = new THREE.MeshBasicMaterial({ color: '#6b5f5f' });
+    const sirene = dinamico(new THREE.Group());
+    sirene.add(peca(new THREE.CylinderGeometry(0.09, 0.1, 0.05, 10), mat(cor.monitor), [0, 0, 0]));
+    sirene.add(peca(new THREE.SphereGeometry(0.08, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), luzSirene, [0, 0.025, 0]));
+    sirene.position.set(0, telaoAltura / 2 + 0.1, 0);
+    telaoObj.add(faixa, sirene);
+
+    // Número do cartaz "Dias sem colapso"
+    const numeroCartaz = texturaDesenhada(256, 200, () => {});
+    cartazObj.add(dinamico(peca(new THREE.PlaneGeometry(0.5, 0.39), new THREE.MeshLambertMaterial({ map: numeroCartaz }), [0, -0.12, 0.003])));
+
+    // Luz do telefone
+    const luzTelefone = new THREE.MeshBasicMaterial({ color: '#6b5f5f' });
+    objetos.telefone.add(dinamico(peca(new THREE.SphereGeometry(0.022, 8, 6), luzTelefone, [0.1, 0.06, -0.07])));
+
+    // Quadro de cortiça: mapa da cidade e os veículos em miniatura
+    const quadroObj = objetos.quadro_cortica;
+    const W = 1.06;
+    const H = 0.7;
+    const escalaMapa = 300 / 470;
+    const noQuadro = (/** @type {{x: number, y: number}} */ p) => {
+      const cx = 24 + p.x * escalaMapa;
+      const cy = 20 + p.y * escalaMapa;
+      return [(cx / 512 - 0.5) * W, (0.5 - cy / 340) * H];
+    };
+    const ORGAOS = [
+      ['190', '#3f6fd8', '#ffffff', 'Polícia'],
+      ['192', '#f4f4f4', '#d33', 'SAMU'],
+      ['193', '#e23b3b', '#ffffff', 'Bombeiros'],
+      ['199', '#f28b30', '#1d1d1d', 'Defesa Civil']
+    ];
+    quadroObj.add(
+      dinamico(
+        peca(
+          new THREE.PlaneGeometry(W, H),
+          new THREE.MeshLambertMaterial({
+            map: texturaDesenhada(512, 340, (ctx) => {
+              ctx.fillStyle = '#fbf7ee';
+              ctx.fillRect(0, 0, 512, 340);
+              const k = escalaMapa;
+              const r = (x, y, w, h, c) => {
+                ctx.fillStyle = c;
+                retanguloArredondado(ctx, 24 + x * k, 20 + y * k, w * k, h * k, 10);
+                ctx.fill();
+              };
+              r(16, 16, 178, 132, '#c9dfb2');
+              r(206, 16, 178, 132, '#efe3c4');
+              r(16, 176, 152, 184, '#e4ddd2');
+              r(180, 160, 204, 200, '#e0e0e0');
+              r(16, 372, 368, 60, '#f1e6c9');
+              ctx.fillStyle = '#d8e4e8';
+              ctx.fillRect(24, 20 + 432 * k, 400 * k, 38 * k);
+              ctx.fillStyle = '#2b2b2b';
+              ctx.font = 'bold 22px system-ui, sans-serif';
+              ctx.fillText('FROTA NA RUA', 300, 46);
+              ctx.font = 'bold 18px system-ui, sans-serif';
+              ORGAOS.forEach(([id, fundo, , nome], i) => {
+                ctx.fillStyle = fundo;
+                ctx.fillRect(300, 70 + i * 34, 22, 22);
+                ctx.strokeStyle = '#2b2b2b';
+                ctx.strokeRect(300, 70 + i * 34, 22, 22);
+                ctx.fillStyle = '#2b2b2b';
+                ctx.fillText(`${id} ${nome}`, 330, 88 + i * 34);
+              });
+              const [cx, cy] = [24 + CENTRAL.x * k, 20 + CENTRAL.y * k];
+              ctx.fillStyle = '#2b2b2b';
+              ctx.fillRect(cx - 18, cy - 10, 36, 20);
+              ctx.fillStyle = '#ffffff';
+              ctx.font = 'bold 11px system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('CENTRAL', cx, cy + 4);
+            })
+          }),
+          [0, 0, 0.03]
+        )
+      )
+    );
+    /** @type {Record<string, THREE.Object3D[]>} */
+    const miniaturas = {};
+    for (const [id, fundo, letra] of ORGAOS) {
+      miniaturas[id] = [0, 1, 2].map(() => {
+        const m = dinamico(new THREE.Group());
+        m.add(peca(caixa(0.07, 0.04, 0.03, 0.01), mat(fundo), [0, 0, 0]));
+        m.add(
+          peca(
+            new THREE.PlaneGeometry(0.06, 0.03),
+            new THREE.MeshBasicMaterial({
+              map: texturaDesenhada(64, 32, (ctx) => {
+                ctx.fillStyle = fundo;
+                ctx.fillRect(0, 0, 64, 32);
+                ctx.fillStyle = letra;
+                ctx.font = 'bold 24px system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(id, 32, 25);
+              })
+            }),
+            [0, 0, 0.016]
+          )
+        );
+        m.visible = false;
+        quadroObj.add(m);
+        return m;
+      });
+    }
+    const [xCentral, yCentral] = noQuadro(CENTRAL);
+
+    // Partes com nome dentro dos modelos (procuradas de novo quando um .glb entra)
+    /** @type {{ helice: THREE.Object3D | null, pessoas: { cabeca?: THREE.Object3D, bracoEsq?: THREE.Object3D, bracoDir?: THREE.Object3D, fase: number }[], baseTelefone: number }} */
+    const partes = { helice: null, pessoas: [], baseTelefone: objetos.telefone.position.y };
+    const guardarBase = (/** @type {THREE.Object3D | undefined} */ o) => {
+      if (o && !o.userData.base) o.userData.base = o.rotation.clone();
+      return o;
+    };
+    function renovar() {
+      partes.helice = objetos.ventilador.getObjectByName('helice') ?? null;
+      partes.pessoas = ['colega_1', 'colega_2', 'colega_em_pe'].map((nome, i) => ({
+        cabeca: guardarBase(objetos[nome].getObjectByName('cabeca')),
+        bracoEsq: guardarBase(objetos[nome].getObjectByName('braco_esq')),
+        bracoDir: guardarBase(objetos[nome].getObjectByName('braco_dir')),
+        fase: i * 2.1
+      }));
+    }
+    renovar();
+
+    let ceuAtual = '';
+    let numeroAtual = -1;
+    let ultimoT = 0;
+    let tocandoAte = -1;
+    /**
+     * Aplica o estado da sala. t = segundos (relógio do navegador).
+     * @param {import('./estado_sala.js').EstadoSala} e @param {number} t
+     * @param {{ movimento: boolean, piscar: boolean }} o
+     */
+    function atualizar(e, t, o) {
+      const dt = Math.min(0.1, Math.max(0, t - ultimoT));
+      ultimoT = t;
+      if (e.ceu !== ceuAtual) {
+        ceuAtual = e.ceu;
+        for (const c of ceus) {
+          desenharJanela(/** @type {CanvasRenderingContext2D} */ (c.textura.image.getContext('2d')), cor, c.variante, /** @type {any} */ (e.ceu));
+          c.textura.needsUpdate = true;
+        }
+      }
+      const chovendo = e.ceu === 'chuva' || e.ceu === 'tempestade';
+      for (const c of ceus) c.gotas.visible = chovendo;
+      if (chovendo && o.movimento) chuva.offset.set(t * (e.ceu === 'tempestade' ? 0.45 : 0.2), t * (e.ceu === 'tempestade' ? -2.6 : -1.6));
+      mostrarAr(e.ar);
+      goteira.visible = e.goteira;
+      if (partes.helice && e.ventilador && o.movimento) partes.helice.rotation.z -= dt * 18;
+      postits.forEach((p, i) => (p.visible = i < e.postits));
+      pilhas.forEach((p, i) => (p.visible = i < e.pilhasDePapel));
+      faixa.visible = e.alerta;
+      const brilho = e.alerta ? (o.piscar && o.movimento ? 0.6 + 0.4 * Math.sin(t * 6) : 1) : 0;
+      luzSirene.color.set(e.alerta ? '#ff2a1a' : '#6b5f5f').multiplyScalar(e.alerta ? 0.6 + 0.4 * brilho : 1);
+      if (e.diasSemColapso !== numeroAtual) {
+        numeroAtual = e.diasSemColapso;
+        const ctx = /** @type {CanvasRenderingContext2D} */ (numeroCartaz.image.getContext('2d'));
+        ctx.fillStyle = cor.cartaz;
+        ctx.fillRect(0, 0, 256, 200);
+        ctx.fillStyle = cor.alerta;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 150px system-ui, sans-serif';
+        ctx.fillText(String(numeroAtual), 128, 160);
+        numeroCartaz.needsUpdate = true;
+      }
+      // Telefone: acende e pula quando chega ligação
+      const tocando = t < tocandoAte;
+      luzTelefone.color.set(tocando ? '#ffd23a' : '#6b5f5f');
+      objetos.telefone.position.y = partes.baseTelefone + (tocando && o.movimento ? Math.abs(Math.sin(t * 28)) * 0.035 : 0);
+      // Colegas: digitam, olham em volta; mais rápido quando a central aperta
+      for (const p of partes.pessoas) {
+        const ritmo = 5 + 9 * e.agitacao;
+        const amplitude = o.movimento ? 0.05 + 0.12 * e.agitacao : 0;
+        if (p.bracoEsq) p.bracoEsq.rotation.x = p.bracoEsq.userData.base.x + Math.sin(t * ritmo + p.fase) * amplitude;
+        if (p.bracoDir) {
+          // De vez em quando atende o telefone: a mão vai até a orelha
+          const atendendo = o.movimento && Math.sin(t * 0.35 + p.fase) > 0.82 - e.agitacao * 0.3;
+          p.bracoDir.rotation.x = p.bracoDir.userData.base.x + (atendendo ? -1.3 : Math.sin(t * ritmo + p.fase + 1.4) * amplitude);
+        }
+        if (p.cabeca) {
+          p.cabeca.rotation.y = p.cabeca.userData.base.y + (o.movimento ? Math.sin(t * (0.6 + e.agitacao * 2) + p.fase) * (0.25 + 0.35 * e.agitacao) : 0);
+          p.cabeca.rotation.x = p.cabeca.userData.base.x + (o.movimento ? Math.sin(t * ritmo * 0.5 + p.fase) * 0.04 : 0);
+        }
+      }
+      // Miniaturas dos veículos no quadro
+      for (const lista of Object.values(miniaturas)) for (const m of lista) m.visible = false;
+      /** @type {Record<string, number>} */
+      const usados = {};
+      for (const v of e.veiculos) {
+        const lista = miniaturas[v.orgao];
+        const n = usados[v.orgao] ?? 0;
+        if (!lista || n >= lista.length) continue;
+        usados[v.orgao] = n + 1;
+        const destino = CENTROS[/** @type {keyof typeof CENTROS} */ (v.bairro)] ?? CENTRAL;
+        const [xd, yd] = noQuadro(destino);
+        const m = lista[n];
+        m.visible = true;
+        m.position.set(xCentral + (xd - xCentral) * v.progresso + n * 0.02, yCentral + (yd - yCentral) * v.progresso + n * 0.02, 0.05);
+        m.rotation.z = v.voltando ? Math.PI : 0;
+      }
+      // Os que estão na central ficam enfileirados ao lado dela
+      Object.entries(e.parados).forEach(([orgao, qtd], i) => {
+        const lista = miniaturas[orgao];
+        if (!lista) return;
+        for (let k = 0; k < qtd; k++) {
+          const n = (usados[orgao] ?? 0) + k;
+          if (n >= lista.length) break;
+          const m = lista[n];
+          m.visible = true;
+          m.rotation.z = 0;
+          m.position.set(xCentral - 0.05 + k * 0.025, yCentral - 0.06 - i * 0.045, 0.05);
+        }
+      });
+    }
+
+    return {
+      atualizar,
+      renovar,
+      /** @param {number} t @param {number} duracao */
+      tocarTelefone: (t, duracao) => (tocandoAte = t + duracao)
+    };
+  }
+
   // --- Enquadramentos: o que a câmera precisa mostrar inteiro
   const xEsq = -dobra - 2 * meiaEsq * Math.cos(ANGULO);
   const xDir = dobra + 2 * meiaDir * Math.cos(ANGULO);
   const zPontas = Z_TELA + 2 * Math.max(meiaEsq, meiaDir) * Math.sin(ANGULO);
   // Uma faixa acima dos monitores mostra a parede do fundo: relógio, telão e ar-condicionado.
   const topo = yTelas + meio.h / 2 + BORDA + 0.17;
-  const base = 0.86;
+  const base = 0.8;
   return {
     grupo: sala,
     areas: /** @type {Record<'fila' | 'chamada' | 'mapa' | 'telao', Area>} */ (areas),
@@ -809,6 +1189,7 @@ export function montarSala(cor) {
       telao: { centro: areas.telao.posicao, largura: telaoLargura + 0.2, altura: telaoAltura + 0.2 }
     },
     objetos,
-    mostrar: { ar: mostrarAr, relogio: mostrarRelogio, goteira: (sim) => (goteira.visible = sim) }
+    mostrar: { ar: mostrarAr, relogio: mostrarRelogio, goteira: (sim) => (goteira.visible = sim) },
+    reacoes
   };
 }

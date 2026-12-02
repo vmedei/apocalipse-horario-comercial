@@ -3,30 +3,35 @@
     "icone": "❄️",
     "texto": "ar-condicionado ligado",
     "ar_condicionado": "ligado",
-    "goteira": false
+    "goteira": false,
+    "ceu": "limpo"
   },
   "2": {
     "icone": "❄️",
     "texto": "ar-condicionado no máximo",
     "ar_condicionado": "maximo",
-    "goteira": false
+    "goteira": false,
+    "ceu": "sol_forte"
   },
   "3": {
     "icone": "🌀",
     "texto": "o ar quebrou: ventilador",
     "ar_condicionado": "quebrado",
-    "goteira": false
+    "goteira": true,
+    "ceu": "chuva"
   },
   "4": {
     "icone": "💡",
     "texto": "a luz está piscando",
     "ar_condicionado": "quebrado",
-    "goteira": false
+    "goteira": false,
+    "ceu": "fumaca"
   },
   "5": {
     "icone": "💧",
     "texto": "goteira no teto",
     "ar_condicionado": "quebrado",
-    "goteira": true
+    "goteira": true,
+    "ceu": "tempestade"
   }
 }

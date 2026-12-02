@@ -547,6 +547,7 @@ export function telaJogo(container) {
         fila = true;
         if (!exp.ativa) chamada = true;
         tocar();
+        emitir('sala_telefone');
       } else if (e.tipo === 'chamada_estourou') {
         fila = true;
         if (!estourouAlguma) {
@@ -646,6 +647,8 @@ export function telaJogo(container) {
     atualizarEsperas();
     atualizarLinha();
     mapa.atualizar(exp);
+    // A sala 3D (se estiver ligada) reage ao expediente: fila, Colapso e veículos na rua.
+    emitir('sala_jogo', { tempo: exp.tempo, fila: exp.fila.length, colapso: exp.colapso, missoes: exp.missoes, frota: exp.frotaTotal });
     if (!encerrado) rafId = requestAnimationFrame(quadro);
   }
 

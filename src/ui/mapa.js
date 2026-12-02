@@ -7,7 +7,7 @@ import { iconeOrgao } from './icones.js';
 import { progressoTrajeto } from '../sistemas/frota.js';
 
 /** Centro de cada bairro (onde ficam marcadores e para onde vão os veículos). */
-const CENTROS = {
+export const CENTROS = {
   parque: { x: 105, y: 82 },
   serra_seca: { x: 295, y: 82 },
   morro: { x: 92, y: 250 },
@@ -15,7 +15,7 @@ const CENTROS = {
   orla: { x: 200, y: 404 }
 };
 
-const CENTRAL = { x: 330, y: 318 };
+export const CENTRAL = { x: 330, y: 318 };
 
 /** Nome curto do bairro no mapa. */
 const NOMES = {

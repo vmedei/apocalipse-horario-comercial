@@ -82,5 +82,15 @@ export const BALANCO = Object.freeze({
     aumentoChamadasPorDia: 0.15,
     diasPorAumentoGravidade: 3,
     tetoReducaoAdaptacao: 0.6
+  }),
+
+  // Sala 3D reagindo ao expediente (série V)
+  sala: Object.freeze({
+    postitsMaximo: 8, // um post-it por ligação na fila
+    colapsoPorPilhaDePapel: 15, // cada 15% de Colapso põe mais uma pilha de papel na mesa
+    pilhasDePapelMaximo: 6,
+    colapsoAlerta: 70, // a placa ALERTA acende
+    diasSemColapsoLimite: 70, // um dia "com colapso" passou disto no Medidor
+    segundosTelefoneTocando: 1.5
   })
 });

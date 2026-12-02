@@ -20,6 +20,9 @@ import { estado } from '../estado.js';
 import { ouvir } from '../eventos.js';
 import { DIAS } from '../dados/chamadas.js';
 import escritorio from '../dados/escritorio.json';
+import orgaos from '../dados/orgaos.json';
+import { BALANCO } from '../config/balanco.js';
+import { estadoDaSala } from './estado_sala.js';
 
 /** @typedef {import('./camera.js').Pose} Pose @typedef {import('./layout.js').Enquadramento} Enquadramento */
 
@@ -101,8 +104,9 @@ export function instalarSala() {
   const sala = montarSala(lerPaleta());
   cena.add(sala.grupo);
 
-  cena.add(new THREE.HemisphereLight('#fff4e6', '#8a6a52', 2.0));
-  const sol = new THREE.DirectionalLight('#ffd2a1', 2.2); // pôr do sol entrando pelas janelas da direita
+  const ceuLuz = new THREE.HemisphereLight('#fff4e6', '#8a6a52', 2.0);
+  cena.add(ceuLuz);
+  const sol = new THREE.DirectionalLight('#ffd2a1', 2.2); // luz do dia entrando pelas janelas da direita
   sol.position.set(6, 3.2, -1.2);
   cena.add(sol);
   const frente = new THREE.DirectionalLight('#e6f0ff', 0.9);
@@ -209,18 +213,20 @@ export function instalarSala() {
       const p = transicao.duracao > 0 ? (t - transicao.inicio) / transicao.duracao : 1;
       aplicarPose(interpolarPose(transicao.de, poseDe(transicao.para, t), p, transicao.arco));
       if (p >= 1) transicao = null;
-    } else if (enquadramento === 'sala') {
+    } else {
       if (t - ultimoQuadro < 1 / QUADROS_POR_SEGUNDO) return pedirQuadro();
-      aplicarPose(poseDe('sala', t));
+      if (enquadramento === 'sala') aplicarPose(poseDe('sala', t));
     }
     ultimoQuadro = t;
+    aplicarEstadoDaSala(t);
     desenhar();
     pedirQuadro();
   }
 
   /** Continua desenhando só enquanto há algo se mexendo na tela. */
   function pedirQuadro() {
-    const precisa = Boolean(transicao) || (enquadramento === 'sala' && !reduzir);
+    // A sala se mexe (balanço do menu, colegas, ventilador, chuva) na vista geral e na mesa.
+    const precisa = Boolean(transicao) || (!reduzir && (enquadramento === 'sala' || enquadramento === 'mesa'));
     if (precisa) {
       rodando = true;
       requestAnimationFrame(quadro);
@@ -309,6 +315,7 @@ export function instalarSala() {
     hud.hidden = textoHud.childElementCount === 0;
     areasAtivas = new Set(movidos.map((m) => /** @type {HTMLElement | null} */ (m.no.closest('.slot-3d'))?.dataset.area ?? ''));
     if (estado.tela === 'jornal' || estado.tela === 'menu') horaNaParede = '08:00';
+    if (estado.tela !== 'jogo') quadroDoJogo = null; // fora do expediente a mesa fica arrumada
     atualizarParede();
     mudarPara(plano.enquadramento);
   }
@@ -337,10 +344,57 @@ export function instalarSala() {
   function atualizarParede() {
     const r = textoDoRelogio(horaNaParede, estado.dia, DIAS.length);
     sala.mostrar.relogio(r.hora, r.dia);
-    const doDia = /** @type {Record<string, any>} */ (escritorio)[String(estado.dia)] ?? {};
-    sala.mostrar.ar(doDia.ar_condicionado ?? 'ligado');
-    sala.mostrar.goteira(Boolean(doDia.goteira));
+    aplicarEstadoDaSala(performance.now() / 1000);
   }
+
+  // --- A sala reage ao expediente (marco V2)
+  /** @type {import('./estado_sala.js').QuadroDoJogo | null} */
+  let quadroDoJogo = null;
+  const frotaBase = Object.fromEntries(orgaos.map((o) => [o.id, o.frota_inicial]));
+  /** Luz de cada céu: [cor do céu, intensidade, cor do sol, intensidade do sol]. */
+  const LUZES = {
+    limpo: ['#fff4e6', 2.0, '#ffd2a1', 2.2],
+    sol_forte: ['#fffaf0', 2.4, '#fff3c8', 3.1],
+    chuva: ['#dfe6f0', 1.6, '#b8c6d8', 1.0],
+    fumaca: ['#ffd9b8', 1.8, '#ff9a4a', 2.2],
+    tempestade: ['#c9d2e6', 1.35, '#8fa3c8', 0.8]
+  };
+  let proximoRaio = 0;
+  /** @param {number} t */
+  function aplicarEstadoDaSala(t) {
+    const e = estadoDaSala({
+      dia: estado.dia,
+      escritorio: /** @type {Record<string, any>} */ (escritorio)[String(estado.dia)],
+      jogo: quadroDoJogo,
+      partida: estado.partida,
+      frotaBase,
+      regras: BALANCO.sala
+    });
+    const piscar = !reduzir && !document.body.classList.contains('sem-piscar');
+    sala.reacoes.atualizar(e, t, { movimento: !reduzir, piscar });
+    const [corCeu, forcaCeu, corSol, forcaSol] = LUZES[e.ceu];
+    ceuLuz.color.set(corCeu);
+    sol.color.set(corSol);
+    // Na tempestade, um relâmpago de vez em quando (só se o jogador não pediu para não piscar)
+    let raio = 0;
+    if (e.ceu === 'tempestade' && piscar) {
+      if (t > proximoRaio + 0.15) proximoRaio = t + 6 + Math.random() * 8;
+      if (t >= proximoRaio) raio = 1.6;
+    }
+    ceuLuz.intensity = forcaCeu + raio;
+    sol.intensity = forcaSol;
+  }
+  ouvir('sala_jogo', (q) => {
+    quadroDoJogo = q;
+    // Sem animação contínua (movimento reduzido), redesenha no máximo duas vezes por segundo.
+    const agora = performance.now() / 1000;
+    if (reduzir && enquadramento !== 'fora' && agora - ultimoQuadro > 0.5) {
+      ultimoQuadro = agora;
+      aplicarEstadoDaSala(agora);
+      desenhar();
+    }
+  });
+  ouvir('sala_telefone', () => sala.reacoes.tocarTelefone(performance.now() / 1000, BALANCO.sala.segundosTelefoneTocando));
   ouvir('relogio_do_jogo', ({ hora }) => {
     horaNaParede = hora;
     atualizarParede();
@@ -377,6 +431,7 @@ export function instalarSala() {
         redesenhoPedido = true;
         requestAnimationFrame(() => {
           redesenhoPedido = false;
+          sala.reacoes.renovar();
           if (!rodando && enquadramento !== 'fora') desenhar();
         });
       })

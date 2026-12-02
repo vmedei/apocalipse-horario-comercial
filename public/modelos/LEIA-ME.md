@@ -35,7 +35,16 @@ publicado de novo. Para ver o modelo novo sem esperar o cache, recarregue o jogo
 - **Partes que o jogo controla não vêm do arquivo:** a luz, o visor, o vento e a placa
   "QUEBRADO" do ar-condicionado, e o visor com hora e dia do relógio. Elas continuam aparecendo
   por cima do modelo novo.
-- **Ventilador:** se o modelo tiver hélice, chame a peça de `helice`, para ela poder girar.
+- **Peças que se mexem:** o jogo procura estas peças pelo nome. No Blender, o nome fica no
+  painel Outliner; no editor do Three.js, no painel Object.
+  - `helice`, dentro do ventilador, gira nos dias de ar quebrado.
+  - `cabeca`, `braco_esq` e `braco_dir`, dentro dos colegas, para eles digitarem, olharem em volta
+    e atenderem o telefone (mais rápido quando a central aperta). Peça sem o nome fica parada.
+  - O telefone inteiro pula quando chega uma ligação.
+- **O que o jogo desenha por cima dos modelos:** o céu de cada dia nas janelas (com chuva e
+  relâmpago), os post-its da fila na borda do monitor da esquerda, as pilhas de papel do Colapso
+  na mesa, a faixa ALERTA e a sirene no telão, o número do cartaz "Dias sem colapso", a luz do
+  telefone, e o mapa com os veículos em miniatura no quadro de cortiça.
 - **Cores:** o jogo deixa tudo com cor chapada e facetada, do jeito low poly da sala. Brilho e
   metal do material são ignorados; cor e textura (imagem) valem.
 - **Peso:** tente ficar abaixo de 500 KB por arquivo. O limite é 2 MB.
@@ -52,7 +61,7 @@ publicado de novo. Para ver o modelo novo sem esperar o cache, recarregue o jogo
 | `goteira.glb` | balde da goteira (aparece no dia 5) |
 | `cartaz.glb` | cartaz "Dias sem colapso: 0" |
 | `relogio.glb` | caixa do relógio digital |
-| `quadro_cortica.glb` | quadro de cortiça com o mapa |
+| `quadro_cortica.glb` | quadro de cortiça na parede da direita (o mapa da frota vai por cima) |
 | `bebedouro.glb` | bebedouro |
 | `colega_em_pe.glb` | colega em pé, de caneca na mão |
 | `colega_1.glb`, `colega_2.glb` | colegas nas mesas, com monitor e cadeira |

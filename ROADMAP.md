@@ -702,13 +702,13 @@ Primeira versão (02/12/2026): sala com a mesa de frente para a parede e a câme
 **Pronto quando:** dá para jogar a semana inteira dentro da central 3D, sem troca para o 2D, com o texto legível num notebook comum; no celular e sem WebGL, nada quebra.
 
 ### Marco V2 · A sala reage ao jogo
-- [ ] O telefone pula e acende a cada ligação que chega; a fila vira uma pilha de post-its na mesa.
-- [ ] O quadro de cortiça mostra miniaturas dos veículos saindo e voltando, ligadas às missões.
-- [ ] Os colegas das outras mesas se mexem (digitam, atendem o telefone) e ficam mais agitados com o Colapso.
-- [ ] O Colapso aparece na sala: papéis se acumulando e uma luz de alerta que acende no fim (sem piscar quando o efeito estiver desligado).
-- [ ] O cartaz "Dias sem colapso" usa os dados da partida.
-- [ ] A janela e a sala mudam com o dia, no lugar da etiqueta de estado do escritório (`escritorio.json` ganha os campos da sala): céu limpo (dia 1); sol forte, ar-condicionado com a placa "QUEBRADO" e ventilador girando (dia 2); chuva e goteira num balde (dia 3); céu laranja de fumaça (dia 4); tempestade e luz piscando (dia 5, respeitando o aviso de fotossensibilidade).
-- [ ] `cena3d/estado_sala.js`: função pura que transforma o expediente e o dia no estado da sala, com testes.
+- [x] O telefone (agora entre os monitores, à vista da cadeira) acende e pula a cada ligação que chega. A fila vira post-its colados na borda do monitor da esquerda, um por ligação; na mesa eles ficariam fora da vista de quem joga.
+- [x] O quadro de cortiça, agora na parede da direita ao lado da mesa, mostra o mapa da cidade e os veículos em miniatura (com o número do órgão) saindo da central e voltando, ligados às missões.
+- [x] Os colegas das outras mesas digitam, olham em volta e de vez em quando atendem o telefone, mais rápido e mais agitados com o Colapso e a fila. Num modelo editado, as peças precisam se chamar `cabeca`, `braco_esq` e `braco_dir`.
+- [x] O Colapso aparece na sala: pilhas de papel se acumulando na mesa, e a faixa "⚠ ALERTA · CENTRAL EM COLAPSO" com uma sirene no telão a partir de 70%. A sirene pulsa devagar, e fica acesa sem pulsar com movimento reduzido ou com o efeito de piscar desligado.
+- [x] O cartaz "Dias sem colapso" conta os dias seguidos que terminaram com o Medidor abaixo de 70%, e subiu para a faixa de parede que se vê da mesa.
+- [x] A janela e a luz da sala mudam com o dia (`escritorio.json` ganhou `ceu`, `ar_condicionado` e `goteira`): fim de tarde (dia 1); sol forte (dia 2); chuva, ar quebrado com o ventilador girando e goteira no balde (dia 3); céu laranja de fumaça (dia 4); tempestade com relâmpago e goteira (dia 5). O relâmpago respeita o aviso de fotossensibilidade. A luz piscando dos dias 4 e 5 continua a do HTML.
+- [x] `cena3d/estado_sala.js`: função pura que transforma o expediente, o dia e a partida no estado da sala, com testes. Os números ficam em `BALANCO.sala`.
 
 **Como testar:** `?debug&dia=N` para cada dia, e os botões de Colapso 0% e 90% do painel de depuração.
 
