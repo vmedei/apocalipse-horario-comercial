@@ -38,8 +38,6 @@ publicado de novo. Para ver o modelo novo sem esperar o cache, recarregue o jogo
 - **Peças que se mexem:** o jogo procura estas peças pelo nome. No Blender, o nome fica no
   painel Outliner; no editor do Three.js, no painel Object.
   - `helice`, dentro do ventilador, gira nos dias de ar quebrado.
-  - `cabeca`, `braco_esq` e `braco_dir`, dentro dos colegas, para eles digitarem, olharem em volta
-    e atenderem o telefone (mais rápido quando a central aperta). Peça sem o nome fica parada.
   - O telefone inteiro pula quando chega uma ligação.
 - **O que o jogo desenha por cima dos modelos:** o céu de cada dia nas janelas (com chuva e
   relâmpago), os post-its da fila na borda do monitor da esquerda, as pilhas de papel do Colapso

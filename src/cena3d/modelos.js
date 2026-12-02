@@ -1058,20 +1058,10 @@ export function montarSala(cor) {
     const [xCentral, yCentral] = noQuadro(CENTRAL);
 
     // Partes com nome dentro dos modelos (procuradas de novo quando um .glb entra)
-    /** @type {{ helice: THREE.Object3D | null, pessoas: { cabeca?: THREE.Object3D, bracoEsq?: THREE.Object3D, bracoDir?: THREE.Object3D, fase: number }[], baseTelefone: number }} */
-    const partes = { helice: null, pessoas: [], baseTelefone: objetos.telefone.position.y };
-    const guardarBase = (/** @type {THREE.Object3D | undefined} */ o) => {
-      if (o && !o.userData.base) o.userData.base = o.rotation.clone();
-      return o;
-    };
+    /** @type {{ helice: THREE.Object3D | null, baseTelefone: number }} */
+    const partes = { helice: null, baseTelefone: objetos.telefone.position.y };
     function renovar() {
       partes.helice = objetos.ventilador.getObjectByName('helice') ?? null;
-      partes.pessoas = ['colega_1', 'colega_2', 'colega_em_pe'].map((nome, i) => ({
-        cabeca: guardarBase(objetos[nome].getObjectByName('cabeca')),
-        bracoEsq: guardarBase(objetos[nome].getObjectByName('braco_esq')),
-        bracoDir: guardarBase(objetos[nome].getObjectByName('braco_dir')),
-        fase: i * 2.1
-      }));
     }
     renovar();
 
@@ -1120,21 +1110,6 @@ export function montarSala(cor) {
       const tocando = t < tocandoAte;
       luzTelefone.color.set(tocando ? '#ffd23a' : '#6b5f5f');
       objetos.telefone.position.y = partes.baseTelefone + (tocando && o.movimento ? Math.abs(Math.sin(t * 28)) * 0.035 : 0);
-      // Colegas: digitam, olham em volta; mais rápido quando a central aperta
-      for (const p of partes.pessoas) {
-        const ritmo = 5 + 9 * e.agitacao;
-        const amplitude = o.movimento ? 0.05 + 0.12 * e.agitacao : 0;
-        if (p.bracoEsq) p.bracoEsq.rotation.x = p.bracoEsq.userData.base.x + Math.sin(t * ritmo + p.fase) * amplitude;
-        if (p.bracoDir) {
-          // De vez em quando atende o telefone: a mão vai até a orelha
-          const atendendo = o.movimento && Math.sin(t * 0.35 + p.fase) > 0.82 - e.agitacao * 0.3;
-          p.bracoDir.rotation.x = p.bracoDir.userData.base.x + (atendendo ? -1.3 : Math.sin(t * ritmo + p.fase + 1.4) * amplitude);
-        }
-        if (p.cabeca) {
-          p.cabeca.rotation.y = p.cabeca.userData.base.y + (o.movimento ? Math.sin(t * (0.6 + e.agitacao * 2) + p.fase) * (0.25 + 0.35 * e.agitacao) : 0);
-          p.cabeca.rotation.x = p.cabeca.userData.base.x + (o.movimento ? Math.sin(t * ritmo * 0.5 + p.fase) * 0.04 : 0);
-        }
-      }
       // Miniaturas dos veículos no quadro
       for (const lista of Object.values(miniaturas)) for (const m of lista) m.visible = false;
       /** @type {Record<string, number>} */

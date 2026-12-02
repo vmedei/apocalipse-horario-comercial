@@ -704,7 +704,7 @@ Primeira versão (02/12/2026): sala com a mesa de frente para a parede e a câme
 ### Marco V2 · A sala reage ao jogo
 - [x] O telefone (agora entre os monitores, à vista da cadeira) acende e pula a cada ligação que chega. A fila vira post-its colados na borda do monitor da esquerda, um por ligação; na mesa eles ficariam fora da vista de quem joga.
 - [x] O quadro de cortiça, agora na parede da direita ao lado da mesa, mostra o mapa da cidade e os veículos em miniatura (com o número do órgão) saindo da central e voltando, ligados às missões.
-- [x] Os colegas das outras mesas digitam, olham em volta e de vez em quando atendem o telefone, mais rápido e mais agitados com o Colapso e a fila. Num modelo editado, as peças precisam se chamar `cabeca`, `braco_esq` e `braco_dir`.
+- [x] ~~Os colegas das outras mesas se mexem~~: retirado a pedido do dono do projeto (02/12/2026); os colegas ficam parados.
 - [x] O Colapso aparece na sala: pilhas de papel se acumulando na mesa, e a faixa "⚠ ALERTA · CENTRAL EM COLAPSO" com uma sirene no telão a partir de 70%. A sirene pulsa devagar, e fica acesa sem pulsar com movimento reduzido ou com o efeito de piscar desligado.
 - [x] O cartaz "Dias sem colapso" conta os dias seguidos que terminaram com o Medidor abaixo de 70%, e subiu para a faixa de parede que se vê da mesa.
 - [x] A janela e a luz da sala mudam com o dia (`escritorio.json` ganhou `ceu`, `ar_condicionado` e `goteira`): fim de tarde (dia 1); sol forte (dia 2); chuva, ar quebrado com o ventilador girando e goteira no balde (dia 3); céu laranja de fumaça (dia 4); tempestade com relâmpago e goteira (dia 5). O relâmpago respeita o aviso de fotossensibilidade. A luz piscando dos dias 4 e 5 continua a do HTML.
