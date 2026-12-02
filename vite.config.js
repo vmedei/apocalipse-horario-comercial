@@ -10,7 +10,7 @@ export default defineConfig({
     outDir: 'dist',
     assetsInlineLimit: 0,
     // A sala 3D (Three.js) é um pacote à parte, baixado depois que o jogo abre.
-    chunkSizeWarningLimit: 600
+    chunkSizeWarningLimit: 700
   },
   test: {
     include: ['tests/**/*.test.js']

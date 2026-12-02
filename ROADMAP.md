@@ -691,6 +691,12 @@ Primeira versão (02/12/2026): sala com a mesa de frente para a parede e a câme
 - [x] Telão menor, com parede em volta.
 - [x] Falas da Dona Socorro sempre no HUD, nunca no computador ou no telão.
 
+**Modelos em arquivo, editáveis (02/12/2026):**
+- [x] Cada objeto da sala tem o seu `.glb` em `public/modelos/` (31 arquivos), listado em `public/modelos/modelos.json`. O jogo carrega os arquivos por cima das formas do código; se um arquivo faltar ou estiver com defeito, aquele objeto volta à forma do código.
+- [x] `public/modelos/LEIA-ME.md`: como editar no Blender ou no editor do Three.js e publicar pelo site do GitHub; regras para o modelo encaixar; `extras` para objetos novos.
+- [x] `ferramentas/exportar-modelos.cjs` gera os `.glb` a partir do código (só desenvolvimento; não sobrescreve modelos editados sem `--sobrescrever`).
+- [x] `cena3d/manifesto.js` (leitura do manifesto) e teste dos arquivos publicados.
+
 **Como testar:** abra o link no PC, comece o expediente e jogue um dia inteiro dentro dos monitores. Compare com `?sem3d` e com o celular.
 
 **Pronto quando:** dá para jogar a semana inteira dentro da central 3D, sem troca para o 2D, com o texto legível num notebook comum; no celular e sem WebGL, nada quebra.

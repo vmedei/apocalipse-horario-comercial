@@ -327,19 +327,55 @@ export function montarSala(cor) {
   const profundidade = Z_TRAS - Z_FUNDO;
   const zMeio = (Z_TRAS + Z_FUNDO) / 2;
 
+  /**
+   * Põe um objeto na sala com um nome. O nome é o do arquivo em public/modelos/ (nome.glb):
+   * se o arquivo existir, ele substitui a forma feita aqui (veja modelos3d.js).
+   * Uma peça solta vira um grupo na mesma posição, para o modelo poder trocar o conteúdo.
+   * @param {string} nome @param {THREE.Object3D} peca @returns {THREE.Object3D}
+   */
+  const registrar = (nome, peca) => {
+    let obj = peca;
+    if (/** @type {any} */ (peca).isMesh) {
+      obj = new THREE.Group();
+      obj.position.copy(peca.position);
+      obj.rotation.copy(peca.rotation);
+      obj.scale.copy(peca.scale);
+      peca.position.set(0, 0, 0);
+      peca.rotation.set(0, 0, 0);
+      peca.scale.set(1, 1, 1);
+      obj.add(peca);
+    }
+    obj.name = nome;
+    obj.userData.modelo = nome;
+    sala.add(obj);
+    objetos[nome] = obj;
+    return obj;
+  };
+  /**
+   * Parte que mostra informação do jogo (visor, placa, vento): fica mesmo quando o modelo
+   * do arquivo substitui o resto do objeto.
+   * @template {THREE.Object3D} T @param {T} obj @returns {T}
+   */
+  const dinamico = (obj) => {
+    obj.userData.dinamico = true;
+    return obj;
+  };
+
   // --- Chão e paredes (planos de um lado só, virados para dentro)
-  sala.add(peca(new THREE.BoxGeometry(largura, 0.1, profundidade), mat(cor.piso), [0, -0.05, zMeio]));
+  const estrutura = new THREE.Group();
+  estrutura.add(peca(new THREE.BoxGeometry(largura, 0.1, profundidade), mat(cor.piso), [0, -0.05, zMeio]));
   for (let i = 0; i < 6; i++)
-    sala.add(peca(new THREE.BoxGeometry(largura, 0.004, 0.02), mat(cor.rodape), [0, 0.002, Z_FUNDO + 0.6 + i * 1.1]));
-  sala.add(peca(new THREE.CylinderGeometry(1.4, 1.4, 0.02, 10), mat(cor.tapete), [0, 0.01, 1.7]));
-  const parede = (l, pos, rotY, c) => sala.add(peca(new THREE.PlaneGeometry(l, ALTURA), mat(c), pos, [0, rotY, 0]));
+    estrutura.add(peca(new THREE.BoxGeometry(largura, 0.004, 0.02), mat(cor.rodape), [0, 0.002, Z_FUNDO + 0.6 + i * 1.1]));
+  const parede = (l, pos, rotY, c) => estrutura.add(peca(new THREE.PlaneGeometry(l, ALTURA), mat(c), pos, [0, rotY, 0]));
   parede(largura, [0, ALTURA / 2, Z_FUNDO], 0, cor.parede);
   parede(largura, [0, ALTURA / 2, Z_TRAS], Math.PI, cor.parede);
   parede(profundidade, [X_ESQ, ALTURA / 2, zMeio], Math.PI / 2, cor.paredeLateral);
   parede(profundidade, [X_DIR, ALTURA / 2, zMeio], -Math.PI / 2, cor.paredeLateral);
-  sala.add(peca(new THREE.BoxGeometry(largura, 0.14, 0.03), mat(cor.rodape), [0, 0.07, Z_FUNDO + 0.015]));
-  sala.add(peca(new THREE.BoxGeometry(0.03, 0.14, profundidade), mat(cor.rodape), [X_ESQ + 0.015, 0.07, zMeio]));
-  sala.add(peca(new THREE.BoxGeometry(0.03, 0.14, profundidade), mat(cor.rodape), [X_DIR - 0.015, 0.07, zMeio]));
+  estrutura.add(peca(new THREE.BoxGeometry(largura, 0.14, 0.03), mat(cor.rodape), [0, 0.07, Z_FUNDO + 0.015]));
+  estrutura.add(peca(new THREE.BoxGeometry(0.03, 0.14, profundidade), mat(cor.rodape), [X_ESQ + 0.015, 0.07, zMeio]));
+  estrutura.add(peca(new THREE.BoxGeometry(0.03, 0.14, profundidade), mat(cor.rodape), [X_DIR - 0.015, 0.07, zMeio]));
+  registrar('estrutura', estrutura);
+  registrar('tapete', peca(new THREE.CylinderGeometry(1.4, 1.4, 0.02, 10), mat(cor.tapete), [0, 0.01, 1.7]));
 
   // --- Janelas na parede da direita: pôr do sol, mar e coqueiros
   [
@@ -356,8 +392,7 @@ export function montarSala(cor) {
     janela.add(peca(new THREE.BoxGeometry(0.04, 1.15, 0.04), borda, [0, 0, 0.03]));
     janela.position.set(X_DIR - 0.01, 1.75, /** @type {number} */ (z));
     janela.rotation.y = -Math.PI / 2;
-    sala.add(janela);
-    objetos[`janela${i + 1}`] = janela;
+    registrar(`janela_${i + 1}`, janela);
   });
 
   // --- Telão do Jornal Ameno na parede do fundo
@@ -391,22 +426,21 @@ export function montarSala(cor) {
     )
   );
   telao.position.set(...telaoCentro);
-  sala.add(telao);
-  objetos.telao = telao;
+  registrar('telao', telao);
 
   // --- Ar-condicionado: o estado do dia aparece nele (ligado, no máximo ou quebrado, com placa)
   const ar = new THREE.Group();
   ar.add(peca(caixa(0.9, 0.3, 0.26, 0.05), mat(cor.monitorClaro), [0, 0, 0]));
   for (let i = 0; i < 4; i++) ar.add(peca(new THREE.BoxGeometry(0.78, 0.015, 0.02), mat(cor.metal), [0, -0.1 + i * 0.03, 0.13]));
   const luzAr = new THREE.MeshBasicMaterial({ color: '#3ecf6a' });
-  ar.add(peca(new THREE.SphereGeometry(0.022, 6, 4), luzAr, [0.39, 0.09, 0.13]));
+  ar.add(dinamico(peca(new THREE.SphereGeometry(0.022, 6, 4), luzAr, [0.39, 0.09, 0.13])));
   const visorAr = texturaDesenhada(160, 64, () => {});
-  ar.add(peca(new THREE.PlaneGeometry(0.2, 0.08), new THREE.MeshBasicMaterial({ map: visorAr }), [0.24, 0.07, 0.131]));
-  const ventoAr = new THREE.Group();
+  ar.add(dinamico(peca(new THREE.PlaneGeometry(0.2, 0.08), new THREE.MeshBasicMaterial({ map: visorAr }), [0.24, 0.07, 0.131])));
+  const ventoAr = dinamico(new THREE.Group());
   const materialVento = new THREE.MeshBasicMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.7 });
   for (let i = 0; i < 5; i++) ventoAr.add(peca(caixa(0.025, 0.34, 0.012, 0.006), materialVento, [-0.32 + i * 0.16, -0.33, 0.22], [0.55, 0, 0]));
   ar.add(ventoAr);
-  const quebrado = new THREE.Group();
+  const quebrado = dinamico(new THREE.Group());
   const placaAr = quadro(
     0.5,
     0.2,
@@ -429,8 +463,7 @@ export function montarSala(cor) {
   quebrado.add(peca(new THREE.BoxGeometry(0.008, 0.12, 0.008), mat(cor.texto), [0.08, -0.13, 0.14], [0, 0, -0.4]));
   ar.add(quebrado);
   ar.position.set(2.25, 2.55, Z_FUNDO + 0.14);
-  sala.add(ar);
-  objetos.arCondicionado = ar;
+  registrar('ar_condicionado', ar);
 
   /** @param {'ligado' | 'maximo' | 'quebrado'} estadoAr */
   const mostrarAr = (estadoAr) => {
@@ -458,8 +491,7 @@ export function montarSala(cor) {
   for (const y of [1.2, 2.1]) goteira.add(peca(new THREE.SphereGeometry(0.03, 6, 4), mat('#6aa7d8'), [0, y, 0]));
   goteira.position.set(1.75, 0, 2.05);
   goteira.visible = false;
-  sala.add(goteira);
-  objetos.goteira = goteira;
+  registrar('goteira', goteira);
 
   // --- Cartaz "Dias sem colapso: 0"
   const cartaz = quadro(
@@ -482,17 +514,15 @@ export function montarSala(cor) {
   );
   cartaz.position.set(-3.1, 1.7, Z_FUNDO + 0.01);
   cartaz.rotation.z = -0.04;
-  sala.add(cartaz);
-  objetos.cartaz = cartaz;
+  registrar('cartaz', cartaz);
 
   // --- Relógio digital da central, na parede do fundo: hora do expediente e dia
   const relogio = new THREE.Group();
   relogio.add(peca(caixa(1.16, 0.6, 0.08, 0.03), mat(cor.monitor), [0, 0, 0]));
   const visorRelogio = texturaDesenhada(512, 256, () => {});
-  relogio.add(peca(new THREE.PlaneGeometry(1.06, 0.5), new THREE.MeshBasicMaterial({ map: visorRelogio }), [0, 0, 0.041]));
+  relogio.add(dinamico(peca(new THREE.PlaneGeometry(1.06, 0.5), new THREE.MeshBasicMaterial({ map: visorRelogio }), [0, 0, 0.041])));
   relogio.position.set(-2.0, 2.3, Z_FUNDO + 0.05);
-  sala.add(relogio);
-  objetos.relogio = relogio;
+  registrar('relogio', relogio);
 
   /** @param {string} hora @param {string} textoDia */
   const mostrarRelogio = (hora, textoDia) => {
@@ -549,15 +579,14 @@ export function montarSala(cor) {
   ].forEach(([x, y, c]) => cortica.add(peca(new THREE.SphereGeometry(0.03, 6, 4), mat(/** @type {string} */ (c)), [/** @type {number} */ (x), /** @type {number} */ (y), 0.05])));
   cortica.position.set(X_ESQ + 0.03, 1.7, -1.6);
   cortica.rotation.y = Math.PI / 2;
-  sala.add(cortica);
-  objetos.quadro = cortica;
+  registrar('quadro_cortica', cortica);
 
   // --- Bebedouro e um colega em pé, de caneca na mão
   const bebedouro = new THREE.Group();
   bebedouro.add(peca(caixa(0.36, 0.9, 0.36, 0.04), mat(cor.monitorClaro), [0, 0.45, 0]));
   bebedouro.add(peca(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 8), new THREE.MeshLambertMaterial({ color: '#8fd0f0', transparent: true, opacity: 0.75, flatShading: true }), [0, 1.12, 0]));
   bebedouro.position.set(X_ESQ + 0.35, 0, -3.5);
-  sala.add(bebedouro);
+  registrar('bebedouro', bebedouro);
   const emPe = new THREE.Group();
   emPe.add(peca(new THREE.CapsuleGeometry(0.07, 0.8, 2, 6), mat('#4a5568'), [-0.09, 0.55, 0]));
   emPe.add(peca(new THREE.CapsuleGeometry(0.07, 0.8, 2, 6), mat('#4a5568'), [0.09, 0.55, 0]));
@@ -568,23 +597,20 @@ export function montarSala(cor) {
   emPe.add(peca(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 8), mat(cor.caneca), [0.22, 1.18, -0.2]));
   emPe.position.set(X_ESQ + 0.95, 0, -3.1);
   emPe.rotation.y = Math.PI * 0.8;
-  sala.add(emPe);
-  objetos.colegaEmPe = emPe;
+  registrar('colega_em_pe', emPe);
 
   // --- Colegas trabalhando, de frente para o operador
   const colega1 = montarColega(mat, cor, { pele: cor.pele1, camisa: cor.camisa2, cabelo: '#c25e2a', coque: true });
   colega1.position.set(-1.85, 0, -1.4);
   colega1.rotation.y = Math.PI + 0.25;
-  sala.add(colega1);
+  registrar('colega_1', colega1);
   const colega2 = montarColega(mat, cor, { pele: cor.pele3, camisa: cor.camisa1, cabelo: cor.cabelo });
   colega2.position.set(1.95, 0, -2.0);
   colega2.rotation.y = Math.PI - 0.3;
-  sala.add(colega2);
-  objetos.colega1 = colega1;
-  objetos.colega2 = colega2;
+  registrar('colega_2', colega2);
 
   // --- Plantas
-  const planta = (x, z, escala) => {
+  const planta = (nome, x, z, escala) => {
     const g = new THREE.Group();
     g.add(peca(new THREE.CylinderGeometry(0.24, 0.18, 0.4, 7), mat(cor.vaso), [0, 0.2, 0]));
     [
@@ -595,17 +621,16 @@ export function montarSala(cor) {
     ].forEach(([a, b, c, r]) => g.add(peca(new THREE.IcosahedronGeometry(r, 0), mat(cor.folhas), [a, b, c], [a * 3, b, c * 3])));
     g.position.set(x, 0, z);
     g.scale.setScalar(escala);
-    sala.add(g);
-    return g;
+    return registrar(nome, g);
   };
-  objetos.planta = planta(X_DIR - 0.45, -1.45, 1.1);
-  planta(X_ESQ + 0.45, 2.15, 0.9);
+  planta('planta_1', X_DIR - 0.45, -1.45, 1.1);
+  planta('planta_2', X_ESQ + 0.45, 2.15, 0.9);
 
   // =============== Mesa do operador ===============
   const Z_MESA = 1.3;
   const mesa = montarMesa(mat, cor, 2.3, 0.9);
   mesa.position.set(0, 0, Z_MESA);
-  sala.add(mesa);
+  registrar('mesa_operador', mesa);
   const TOPO = 0.78;
 
   // Monitores com a interface: esquerda = Colapso e fila, meio = chamada, direita = mapa e frota.
@@ -636,17 +661,13 @@ export function montarSala(cor) {
     g.add(peca(caixa(w * 0.55, h * 0.5, 0.08, 0.03), mat(cor.monitor), [0, 0, -0.08]));
     g.add(peca(new THREE.SphereGeometry(0.008, 6, 4), mat('#3ecf6a'), [w / 2 - 0.01, -h / 2 - BORDA / 2, 0.001]));
     g.add(peca(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texturaDeTela(cor, tipo) }), [0, 0, 0.001]));
+    // Pé do monitor até a mesa (no mesmo objeto: a origem é o centro da tela)
+    const altura = centro[1] - h / 2 - TOPO;
+    g.add(peca(new THREE.CylinderGeometry(0.025, 0.03, altura, 6), mat(cor.monitor), [0, TOPO - centro[1] + altura / 2, -0.1]));
+    g.add(peca(caixa(0.22, 0.02, 0.16, 0.01), mat(cor.monitor), [0, TOPO - centro[1] + 0.01, -0.1]));
     g.position.set(...centro);
     g.rotation.y = rotY;
-    // Pé do monitor até a mesa
-    const pe = new THREE.Group();
-    const altura = centro[1] - h / 2 - TOPO;
-    pe.add(peca(new THREE.CylinderGeometry(0.025, 0.03, altura, 6), mat(cor.monitor), [0, altura / 2, -0.1]));
-    pe.add(peca(caixa(0.22, 0.02, 0.16, 0.01), mat(cor.monitor), [0, 0.01, -0.1]));
-    pe.position.set(centro[0], TOPO, centro[2]);
-    pe.rotation.y = rotY;
-    sala.add(g, pe);
-    objetos[`monitor_${bloco}`] = g;
+    registrar(`monitor_${bloco}`, g);
     areas[bloco] = {
       posicao: [centro[0] + Math.sin(rotY) * 0.002, centro[1], centro[2] + Math.cos(rotY) * 0.002],
       rotacaoY: rotY,
@@ -679,8 +700,8 @@ export function montarSala(cor) {
   for (let l = 0; l < 3; l++) for (let c = 0; c < 11; c++) teclado.add(peca(tecla, mat(cor.monitorClaro), [-0.21 + c * 0.042, 0.022, -0.048 + l * 0.048]));
   teclado.position.set(0, TOPO + 0.02, zFrente);
   teclado.rotation.x = 0.06;
-  sala.add(teclado);
-  sala.add(peca(caixa(0.07, 0.035, 0.11, 0.03), mat(cor.teclado), [0.38, TOPO + 0.018, zFrente + 0.02]));
+  registrar('teclado', teclado);
+  registrar('mouse', peca(caixa(0.07, 0.035, 0.11, 0.03), mat(cor.teclado), [0.38, TOPO + 0.018, zFrente + 0.02]));
 
   const telefone = new THREE.Group();
   telefone.add(peca(caixa(0.26, 0.1, 0.22, 0.04), mat(cor.telefone), [0, 0, 0]));
@@ -693,16 +714,14 @@ export function montarSala(cor) {
   telefone.add(peca(new THREE.CylinderGeometry(0.05, 0.05, 0.01, 8), mat(cor.cartaz), [0, 0.052, 0.07]));
   telefone.position.set(0.78, TOPO + 0.05, zFrente + 0.02);
   telefone.rotation.y = -0.4;
-  sala.add(telefone);
-  objetos.telefone = telefone;
+  registrar('telefone', telefone);
 
   const caneca = new THREE.Group();
   caneca.add(peca(new THREE.CylinderGeometry(0.055, 0.05, 0.12, 8), mat(cor.caneca), [0, 0, 0]));
   caneca.add(peca(new THREE.TorusGeometry(0.032, 0.011, 4, 8), mat(cor.caneca), [0.06, 0, 0]));
   caneca.add(peca(new THREE.CylinderGeometry(0.047, 0.047, 0.005, 8), mat('#5b3a29'), [0, 0.05, 0]));
   caneca.position.set(-0.5, TOPO + 0.06, zFrente + 0.05);
-  sala.add(caneca);
-  objetos.caneca = caneca;
+  registrar('caneca', caneca);
 
   const headset = new THREE.Group();
   headset.add(peca(new THREE.TorusGeometry(0.09, 0.014, 4, 10, Math.PI), mat(cor.texto), [0, 0, 0]));
@@ -710,8 +729,7 @@ export function montarSala(cor) {
   headset.add(peca(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 8), mat(cor.texto), [0.09, -0.01, 0], [0, 0, Math.PI / 2]));
   headset.position.set(0.5, TOPO + 0.03, zFrente + 0.06);
   headset.rotation.set(-Math.PI / 2, 0, 0.4);
-  sala.add(headset);
-  objetos.headset = headset;
+  registrar('headset', headset);
 
   const plaquinha = new THREE.Group();
   plaquinha.add(peca(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 3), mat(cor.pernas), [0, 0, 0], [0, 0, Math.PI / 2]));
@@ -732,8 +750,7 @@ export function montarSala(cor) {
   plaquinha.add(textoPlaca);
   plaquinha.position.set(-0.82, TOPO + 0.025, zFrente + 0.12);
   plaquinha.rotation.y = 0.25;
-  sala.add(plaquinha);
-  objetos.plaquinha = plaquinha;
+  registrar('plaquinha', plaquinha);
 
   const luminaria = new THREE.Group();
   luminaria.add(peca(new THREE.CylinderGeometry(0.09, 0.11, 0.04, 8), mat(cor.luminaria), [0, 0, 0]));
@@ -742,7 +759,7 @@ export function montarSala(cor) {
   luminaria.add(peca(new THREE.ConeGeometry(0.1, 0.15, 8, 1, true), mat(cor.luminaria), [-0.02, 0.56, 0.2], [2.3, 0, 0.3]));
   luminaria.position.set(-1.0, TOPO + 0.02, Z_MESA - 0.05);
   luminaria.rotation.y = Math.PI * 0.85;
-  sala.add(luminaria);
+  registrar('luminaria', luminaria);
 
   const livros = new THREE.Group();
   [cor.livro1, cor.livro2, cor.livro3].forEach((c, i) => livros.add(peca(caixa(0.3 - i * 0.03, 0.05, 0.22, 0.01), mat(c), [0, 0.025 + i * 0.05, 0], [0, i * 0.15, 0])));
@@ -753,6 +770,7 @@ export function montarSala(cor) {
   cabecaVentilador.add(peca(new THREE.TorusGeometry(0.13, 0.008, 4, 14), mat(cor.metal), [0, 0, 0]));
   cabecaVentilador.add(peca(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 8), mat(cor.monitorClaro), [0, 0, -0.03], [Math.PI / 2, 0, 0]));
   const helice = new THREE.Group();
+  helice.name = 'helice'; // o marco V2 gira este nó (num modelo novo, use o mesmo nome)
   for (let i = 0; i < 3; i++) helice.add(peca(caixa(0.05, 0.11, 0.01, 0.01), mat(cor.luminaria), [Math.sin((i / 3) * Math.PI * 2) * 0.06, Math.cos((i / 3) * Math.PI * 2) * 0.06, 0], [0, 0.3, -(i / 3) * Math.PI * 2]));
   cabecaVentilador.add(helice);
   cabecaVentilador.position.set(0, 0.32, 0);
@@ -761,25 +779,20 @@ export function montarSala(cor) {
   livros.add(ventilador);
   livros.position.set(0.98, TOPO, Z_MESA - 0.05);
   livros.rotation.y = -0.6;
-  sala.add(livros);
-  objetos.ventilador = ventilador;
-  objetos.helice = helice;
+  registrar('ventilador', livros);
 
   const papeis = new THREE.Group();
   for (let i = 0; i < 4; i++) papeis.add(peca(new THREE.BoxGeometry(0.21, 0.012, 0.29), mat(cor.cartaz), [0, i * 0.014, 0], [0, i * 0.13 - 0.2, 0]));
   papeis.position.set(-0.92, TOPO + 0.006, zFrente + 0.02);
-  sala.add(papeis);
-  objetos.papeis = papeis;
+  registrar('papeis', papeis);
 
   // Cadeira vazia do operador (é o lugar do jogador)
   const cadeira = montarCadeira(mat, cor, cor.cadeira);
   cadeira.position.set(0.1, 0, 2.1);
   cadeira.rotation.y = 0.2;
-  sala.add(cadeira);
-  objetos.cadeira = cadeira;
+  registrar('cadeira_operador', cadeira);
 
-  // Lixeira
-  sala.add(peca(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 7, 1, true), mat(cor.metal), [-1.35, 0.18, 1.9]));
+  registrar('lixeira', peca(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 7, 1, true), mat(cor.metal), [-1.35, 0.18, 1.9]));
 
   // --- Enquadramentos: o que a câmera precisa mostrar inteiro
   const xEsq = -dobra - 2 * meiaEsq * Math.cos(ANGULO);

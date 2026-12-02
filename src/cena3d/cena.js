@@ -38,7 +38,7 @@ function corCSS(nome, padrao) {
 }
 
 /** Paleta da sala a partir das variáveis --sala-* de tema.css. */
-function lerPaleta() {
+export function lerPaleta() {
   /** @type {any} */
   const paleta = {};
   for (const [chave, padrao] of Object.entries(PALETA_PADRAO)) {
@@ -367,5 +367,20 @@ export function instalarSala() {
   aplicarPose(poseDe(enquadramento, performance.now() / 1000));
   desenhar();
   pedirQuadro();
+  // Modelos em arquivo (public/modelos/) entram por cima das formas do código, um a um.
+  let redesenhoPedido = false;
+  // Carregado à parte: a sala aparece antes, com as formas do código.
+  import('./modelos3d.js')
+    .then(({ carregarModelos }) =>
+      carregarModelos(sala, () => {
+        if (redesenhoPedido) return;
+        redesenhoPedido = true;
+        requestAnimationFrame(() => {
+          redesenhoPedido = false;
+          if (!rodando && enquadramento !== 'fora') desenhar();
+        });
+      })
+    )
+    .catch((erro) => console.warn('Modelos 3D em arquivo indisponíveis; fica a sala do código.', erro));
   return true;
 }

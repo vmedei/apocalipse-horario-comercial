@@ -11,6 +11,10 @@ Siga o marco pedido e não adiante marcos futuros.
 - O 3D fica em src/cena3d/, carregado sob demanda. A interface continua sendo HTML montado por src/telas/:
   a sala só leva os blocos marcados com data-bloco para dentro dos monitores (CSS3DRenderer). Sem WebGL,
   com ?sem3d ou em tela estreita, tudo fica em 2D.
+- Objetos 3D: um .glb por objeto em public/modelos/ (manifesto modelos.json; guia em LEIA-ME.md).
+  O dono do projeto edita esses arquivos. A forma em código (src/cena3d/modelos.js) é a reserva.
+  Ao mudar a forma em código, gere de novo só aquele objeto com
+  `node ferramentas/exportar-modelos.cjs <nome> --sobrescrever`, e nunca sobrescreva um modelo que o dono editou.
 - O site é publicado pelo GitHub Actions no GitHub Pages a cada push na main.
   O dono do projeto não roda nada localmente: ele testa só pelo link publicado.
 
