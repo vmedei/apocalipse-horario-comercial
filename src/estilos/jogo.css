@@ -73,7 +73,7 @@
   border-color: var(--cor-perigo);
 }
 
-.barra-superior.colapso-alto .valor-colapso::after {
+.medidor-colapso.colapso-alto .valor-colapso::after {
   content: ' ⚠';
 }
 
@@ -118,6 +118,15 @@
   min-width: 2.6rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+.bloco-frota {
+  display: contents;
+}
+
+/* Na barra do 2D o rótulo sobra: a lista já tem nome para o leitor de tela. */
+.barra-superior .rotulo-frota {
+  display: none;
 }
 
 .frota {

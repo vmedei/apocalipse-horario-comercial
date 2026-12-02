@@ -1,9 +1,9 @@
 {
   "inicio": [
     {
-      "alvo": ".barra-superior",
+      "alvo": ".medidor-colapso",
       "aba": "chamada",
-      "texto": "Bem-vindo à central, meu filho. Aqui em cima tem o relógio do expediente, das 8h às 18h, e o Medidor de Colapso. Se ele chegar a 100%, você está demitido."
+      "texto": "Bem-vindo à central, meu filho. O expediente vai das 8h às 18h: fique de olho no relógio. E este é o Medidor de Colapso. Se ele chegar a 100%, você está demitido."
     },
     {
       "alvo": ".frota",

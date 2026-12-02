@@ -675,13 +675,21 @@ Primeira versão (02/12/2026): sala com a mesa de frente para a parede e a câme
 
 - [x] Adicionar `three` ao `package.json` e carregar `src/cena3d/` só quando o navegador tiver WebGL.
 - [x] Central reorganizada: a mesa do operador fica **de costas para a parede**, e a câmera, na cadeira, vê a mesa e o resto da sala por trás dos monitores (colegas nas mesas, janelas com a cidade, ar-condicionado, ventilador, relógio de parede, telão do Jornal Ameno na parede do fundo, plaquinha "OPERADOR 04").
-- [x] **Três monitores** com a interface HTML de verdade dentro (Three.js `CSS3DRenderer`; dá para clicar, rolar e usar o teclado como antes): esquerda = fila de chamadas, meio = chamada ativa, direita = mapa. Os das pontas ficam virados para dentro. Um **painel de status** acima deles mostra relógio, dia, Colapso e frota.
+- [x] **Três monitores** com a interface HTML de verdade dentro (Three.js `CSS3DRenderer`; dá para clicar, rolar e usar o teclado como antes): esquerda = Colapso e fila de chamadas, meio = chamada ativa, direita = mapa e veículos livres. Os das pontas ficam virados para dentro.
 - [x] **Telão:** jornal da manhã, relatório, investimentos, final e as outras telas aparecem no telão da parede do fundo, e a câmera vai até ele.
 - [x] Menu por cima da sala, com a câmera mostrando a central de longe; "Começar" leva a câmera até o telão (jornal) e depois até a mesa.
 - [x] Os balões da Dona Socorro e o tutorial continuam por cima de tudo, em 2D.
 - [x] Em tela estreita (celular, ou janela com menos de 900 px de largura), a interface fica em 2D como antes e a sala aparece no menu.
 - [x] `?sem3d` desliga a sala; sem WebGL, o jogo cai no 2D sem erro.
 - [x] `cena3d/camera.js` e `cena3d/layout.js` (o que vai em cada monitor, em cada tela), com testes.
+
+**Ajustes pedidos depois da primeira jogada (02/12/2026):**
+- [x] Sai o painel flutuante em cima dos monitores.
+- [x] Hora e dia ficam num relógio digital na parede do fundo; o estado do ar-condicionado aparece no próprio aparelho (ligado 22 °C, no máximo, ou "ERRO" com a placa "QUEBRADO"); no dia 5, um balde com goteira. `escritorio.json` ganhou `ar_condicionado` e `goteira`.
+- [x] Medidor de Colapso no alto do monitor da esquerda; veículos livres embaixo do mapa, no monitor da direita.
+- [x] Pausa, ajuda (?) e Menu num canto do HUD.
+- [x] Telão menor, com parede em volta.
+- [x] Falas da Dona Socorro sempre no HUD, nunca no computador ou no telão.
 
 **Como testar:** abra o link no PC, comece o expediente e jogue um dia inteiro dentro dos monitores. Compare com `?sem3d` e com o celular.
 

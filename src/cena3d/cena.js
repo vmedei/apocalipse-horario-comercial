@@ -5,17 +5,21 @@
 // - menu: por cima da vista geral da sala;
 // - jogo: os blocos marcados com data-bloco vão para dentro dos monitores (CSS3DRenderer), e
 //   continuam sendo HTML de verdade: dá para clicar, ler com leitor de tela e navegar por teclado;
+//   relógio, dia e estado do ar-condicionado aparecem nos objetos da sala;
 // - outras telas: inteiras no telão da parede do fundo;
+// - falas da Dona Socorro: sempre no HUD (2D, por cima), nunca no computador ou no telão;
 // - janela estreita: tudo volta para o 2D de sempre (a sala só aparece no menu).
 
 import * as THREE from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { montarSala, PALETA_PADRAO } from './modelos.js';
 import { FOV, duracaoTransicao, interpolarPose, arcoDoVoo, poseDaSala, poseDeFrente } from './camera.js';
-import { planoDaTela, cabemMonitores } from './layout.js';
+import { planoDaTela, cabemMonitores, textoDoRelogio } from './layout.js';
 import { reduzirMovimento } from './suporte.js';
 import { estado } from '../estado.js';
 import { ouvir } from '../eventos.js';
+import { DIAS } from '../dados/chamadas.js';
+import escritorio from '../dados/escritorio.json';
 
 /** @typedef {import('./camera.js').Pose} Pose @typedef {import('./layout.js').Enquadramento} Enquadramento */
 
@@ -25,7 +29,7 @@ const QUADROS_POR_SEGUNDO = 30; // basta para o balanço lento do menu e poupa c
  * desenha certo mas erra o clique (a perspectiva do CSS perde precisão).
  */
 const MM = 1000;
-const NOMES_DAS_AREAS = /** @type {const} */ (['placar', 'fila', 'chamada', 'mapa', 'telao']);
+const NOMES_DAS_AREAS = /** @type {const} */ (['fila', 'chamada', 'mapa', 'telao']);
 
 /** Lê uma variável CSS do <body> (as cores mudam com o dia). */
 function corCSS(nome, padrao) {
@@ -68,6 +72,19 @@ export function instalarSala() {
   document.body.prepend(canvas);
   // Depois de #app na ordem do documento: teclado e leitor de tela seguem a ordem da tela.
   app.after(css3d.domElement);
+  // HUD das falas da Dona Socorro que vêm dentro das telas do telão.
+  const textoHud = document.createElement('div');
+  const fecharHud = document.createElement('button');
+  fecharHud.type = 'button';
+  fecharHud.className = 'botao-fechar';
+  fecharHud.setAttribute('aria-label', 'Fechar a fala da Dona Socorro');
+  fecharHud.textContent = '✕';
+  const hud = document.createElement('div');
+  hud.className = 'hud-sala';
+  hud.hidden = true;
+  hud.append(textoHud, fecharHud);
+  fecharHud.addEventListener('click', () => (hud.hidden = true));
+  css3d.domElement.after(hud);
   // Foco e rolagem automática do navegador não podem arrastar a camada 3D.
   const camadas = [css3d.domElement, css3d.domElement.firstElementChild, css3d.domElement.firstElementChild?.firstElementChild];
   for (const c of camadas) {
@@ -129,7 +146,7 @@ export function instalarSala() {
   /** @param {Enquadramento} enq @param {number} t @returns {Pose} */
   function poseDe(enq, t) {
     if (enq === 'mesa') return poseDeFrente(sala.enquadramentos.mesa, aspecto, { folga: 1.0, inclinacao: 0.12 });
-    if (enq === 'telao') return poseDeFrente(sala.enquadramentos.telao, aspecto, { folga: 1.0 });
+    if (enq === 'telao') return poseDeFrente(sala.enquadramentos.telao, aspecto, { folga: 1.18 }); // com parede em volta
     return poseDaSala(aspecto, balanco(t));
   }
 
@@ -261,11 +278,11 @@ export function instalarSala() {
     movidos = [];
   }
 
-  /** @param {Element} no @param {string} area */
-  function mover(no, area) {
+  /** @param {Element} no @param {HTMLElement} destino */
+  function mover(no, destino) {
     if (!no.parentNode) return;
     movidos.push({ no, pai: no.parentNode, proximo: no.nextSibling });
-    areas[area].rolagem.append(no);
+    destino.append(no);
   }
 
   function aplicarPlano() {
@@ -278,14 +295,21 @@ export function instalarSala() {
     }
     const plano = planoDaTela(estado.tela, monitores);
     if (plano.telaInteira) {
-      for (const no of [...app.children]) mover(no, 'telao');
+      for (const no of [...app.children]) mover(no, areas.telao.rolagem);
       areas.telao.rolagem.scrollTop = 0;
+      // A Dona Socorro fala no HUD, não no telão.
+      for (const fala of [...areas.telao.rolagem.querySelectorAll('.fala-socorro')]) mover(fala, textoHud);
     }
-    for (const bloco of plano.blocos) {
-      const no = app.querySelector(`[data-bloco="${bloco}"]`);
-      if (no) mover(no, bloco);
+    for (const [monitor, blocos] of Object.entries(plano.monitores)) {
+      for (const bloco of blocos ?? []) {
+        const no = app.querySelector(`[data-bloco="${bloco}"]`);
+        if (no) mover(no, areas[monitor].rolagem);
+      }
     }
+    hud.hidden = textoHud.childElementCount === 0;
     areasAtivas = new Set(movidos.map((m) => /** @type {HTMLElement | null} */ (m.no.closest('.slot-3d'))?.dataset.area ?? ''));
+    if (estado.tela === 'jornal' || estado.tela === 'menu') horaNaParede = '08:00';
+    atualizarParede();
     mudarPara(plano.enquadramento);
   }
 
@@ -308,10 +332,26 @@ export function instalarSala() {
     desenhar();
   }
 
+  // --- Objetos que mostram o estado do jogo: relógio de parede, ar-condicionado, goteira
+  let horaNaParede = '08:00';
+  function atualizarParede() {
+    const r = textoDoRelogio(horaNaParede, estado.dia, DIAS.length);
+    sala.mostrar.relogio(r.hora, r.dia);
+    const doDia = /** @type {Record<string, any>} */ (escritorio)[String(estado.dia)] ?? {};
+    sala.mostrar.ar(doDia.ar_condicionado ?? 'ligado');
+    sala.mostrar.goteira(Boolean(doDia.goteira));
+  }
+  ouvir('relogio_do_jogo', ({ hora }) => {
+    horaNaParede = hora;
+    atualizarParede();
+    if (!rodando && enquadramento !== 'fora') desenhar();
+  });
+
   let diaAnterior = estado.dia;
   ouvir('estado_mudou', () => {
     if (estado.dia !== diaAnterior) {
       diaAnterior = estado.dia;
+      atualizarParede();
       // A classe dia-N do <body> já mudou as variáveis CSS: espera um quadro e repinta o fundo.
       requestAnimationFrame(() => {
         aplicarFundo();

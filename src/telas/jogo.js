@@ -5,7 +5,7 @@
 import { el } from '../ui/dom.js';
 import { irPara } from '../roteador.js';
 import { estado, parametros, lerSalvo, salvar, atualizarEstado } from '../estado.js';
-import { ouvir } from '../eventos.js';
+import { ouvir, emitir } from '../eventos.js';
 import { iconeOcorrencia, iconeOrgao } from '../ui/icones.js';
 import { criarMapa } from '../ui/mapa.js';
 import { criarTutorial } from '../ui/tutorial.js';
@@ -95,18 +95,25 @@ export function telaJogo(container) {
   const textoColapso = el('span', { class: 'valor-colapso', texto: '0%' });
   const listaFrota = el('ul', { class: 'frota', 'aria-label': 'Veículos livres por órgão' });
 
-  const barra = el('header', { class: 'barra-superior', 'data-bloco': 'placar' }, [
-    el('span', { class: 'relogio-caixa' }, [el('span', { 'aria-hidden': 'true', texto: '🕗' }), relogio]),
-    el('span', { class: 'etiqueta', texto: `Dia ${dia} de 5` }),
+  // Na sala 3D, o Colapso vai para o monitor da esquerda e a frota para baixo do mapa (data-bloco);
+  // relógio, dia e escritório aparecem nos objetos da sala e o resto da barra vira um canto do HUD.
+  const medidorColapso = el('div', { class: 'medidor-colapso', 'data-bloco': 'colapso' }, [
+    el('span', { class: 'rotulo-pequeno', texto: 'Colapso' }),
+    barraColapso,
+    textoColapso
+  ]);
+  const barra = el('header', { class: 'barra-superior' }, [
+    el('span', { class: 'relogio-caixa no-cenario' }, [el('span', { 'aria-hidden': 'true', texto: '🕗' }), relogio]),
+    el('span', { class: 'etiqueta no-cenario', texto: `Dia ${dia} de 5` }),
     salaDoDia
-      ? el('span', { class: 'etiqueta escritorio', title: 'Situação do escritório da central' }, [
+      ? el('span', { class: 'etiqueta escritorio no-cenario', title: 'Situação do escritório da central' }, [
           el('span', { 'aria-hidden': 'true', texto: `${salaDoDia.icone} ` }),
           salaDoDia.texto
         ])
       : null,
     indicadorPausa,
-    el('div', { class: 'medidor-colapso' }, [el('span', { class: 'rotulo-pequeno', texto: 'Colapso' }), barraColapso, textoColapso]),
-    listaFrota,
+    medidorColapso,
+    el('div', { class: 'bloco-frota', 'data-bloco': 'frota' }, [el('p', { class: 'rotulo-coluna rotulo-frota', texto: 'Veículos livres' }), listaFrota]),
     el('div', { class: 'acoes-barra' }, [
       el('button', {
         type: 'button',
@@ -281,6 +288,7 @@ export function telaJogo(container) {
     barraColapso.setAttribute('value', String(exp.colapso));
     textoColapso.textContent = `${Math.round(exp.colapso)}%`;
     barra.classList.toggle('colapso-alto', exp.colapso >= 70);
+    medidorColapso.classList.toggle('colapso-alto', exp.colapso >= 70);
   }
 
   function desenharChamada() {
@@ -631,7 +639,10 @@ export function telaJogo(container) {
     if (indicadorPausa.hidden !== !parado) indicadorPausa.hidden = !parado;
     if (!parado) aplicar(avancar(exp, dt * estado.velocidade));
     const hora = horaDoJogo(exp.tempo);
-    if (relogio.textContent !== hora) relogio.textContent = hora;
+    if (relogio.textContent !== hora) {
+      relogio.textContent = hora;
+      emitir('relogio_do_jogo', { hora, dia });
+    }
     atualizarEsperas();
     atualizarLinha();
     mapa.atualizar(exp);

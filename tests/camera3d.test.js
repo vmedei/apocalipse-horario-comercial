@@ -1,33 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { FOV, duracaoTransicao, suavizar, interpolarPose, arcoDoVoo, distanciaParaCaber, poseDeFrente, poseDaSala } from '../src/cena3d/camera.js';
-import { planoDaTela, cabemMonitores, AREAS_DA_MESA, TELAO } from '../src/cena3d/layout.js';
+import { planoDaTela, cabemMonitores, textoDoRelogio, MONITORES, TELAO } from '../src/cena3d/layout.js';
 import { deveUsar3D } from '../src/cena3d/suporte.js';
 
 const TELAS_DE_TELAO = ['jornal', 'relatorio', 'investimentos', 'final', 'debriefing', 'sobre', 'demitido'];
 
 describe('o que vai em cada lugar da sala', () => {
   it('o menu fica por cima da vista geral', () => {
-    expect(planoDaTela('menu', true)).toEqual({ enquadramento: 'sala', blocos: [], telaInteira: false });
+    expect(planoDaTela('menu', true)).toEqual({ enquadramento: 'sala', monitores: {}, telaInteira: false });
     expect(planoDaTela('menu', false).enquadramento).toBe('sala');
   });
 
-  it('o jogo vai para os monitores: fila à esquerda, chamada no meio, mapa à direita, placar em cima', () => {
+  it('o jogo vai para os monitores: Colapso e fila à esquerda, chamada no meio, mapa e frota à direita', () => {
     const plano = planoDaTela('jogo', true);
     expect(plano.enquadramento).toBe('mesa');
-    expect(plano.blocos).toEqual(['placar', 'fila', 'chamada', 'mapa']);
+    expect(plano.monitores).toEqual({ fila: ['colapso', 'fila'], chamada: ['chamada'], mapa: ['mapa', 'frota'] });
     expect(plano.telaInteira).toBe(false);
-    for (const b of plano.blocos) expect(AREAS_DA_MESA[b], b).toBeTruthy();
+    for (const m of Object.keys(plano.monitores)) expect(MONITORES[m], m).toBeTruthy();
+    // Relógio e dia ficam nos objetos da sala, não num monitor.
+    expect(Object.values(plano.monitores).flat()).not.toContain('placar');
+  });
+
+  it('o plano devolvido é uma cópia (quem usa não estraga o próximo)', () => {
+    planoDaTela('jogo', true).monitores.fila?.push('mapa');
+    expect(planoDaTela('jogo', true).monitores.fila).toEqual(['colapso', 'fila']);
+  });
+
+  it('o relógio de parede mostra hora e dia', () => {
+    expect(textoDoRelogio('9:05', 2, 5)).toEqual({ hora: '09:05', dia: 'DIA 2 DE 5' });
+    expect(textoDoRelogio('18:00', 5, 5).hora).toBe('18:00');
+    expect(textoDoRelogio('', 1, 5).hora).toBe('--:--');
   });
 
   it('as outras telas vão inteiras para o telão', () => {
     for (const t of TELAS_DE_TELAO) {
-      expect(planoDaTela(t, true), t).toEqual({ enquadramento: 'telao', blocos: [], telaInteira: true });
+      expect(planoDaTela(t, true), t).toEqual({ enquadramento: 'telao', monitores: {}, telaInteira: true });
     }
   });
 
   it('em tela estreita, tudo fora do menu fica em 2D', () => {
     for (const t of ['jogo', ...TELAS_DE_TELAO]) {
-      expect(planoDaTela(t, false), t).toEqual({ enquadramento: 'fora', blocos: [], telaInteira: false });
+      expect(planoDaTela(t, false), t).toEqual({ enquadramento: 'fora', monitores: {}, telaInteira: false });
     }
   });
 

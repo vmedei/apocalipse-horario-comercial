@@ -91,33 +91,88 @@ body.interface-na-sala #rodape-versao {
   padding: 12px 14px;
 }
 
-/* Painel de status em cima dos monitores */
-.slot-placar .slot-rolagem {
-  padding: 0;
+/* Monitor da esquerda: Colapso em cima da fila */
+.slot-fila .medidor-colapso {
+  max-width: none;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 2px solid var(--cor-borda);
+  border-top: 6px solid var(--cor-dia, var(--cor-borda));
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+}
+
+.slot-fila .medidor-colapso.colapso-alto {
+  border-color: var(--cor-perigo);
+}
+
+/* Monitor da direita: frota embaixo do mapa */
+.slot-mapa .rotulo-frota {
+  margin: 12px 0 6px;
+}
+
+/* O que sobra da barra vira um canto do HUD: pausa, ajuda e menu.
+   Relógio, dia e escritório estão nos objetos da sala (e continuam aqui para o leitor de tela). */
+body.interface-na-sala #app .barra-superior {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 45;
+  gap: 0.5rem;
+  padding: 0.35rem;
+  border: 0;
+  background: none;
+}
+
+body.interface-na-sala #app .barra-superior .no-cenario {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.slot-placar .barra-superior {
-  height: 100%;
-  flex-wrap: nowrap;
-  border-radius: 4px;
-  border-width: 0;
-  border-top-width: 8px;
-  padding: 0.35rem 0.9rem;
+body.interface-na-sala #app .barra-superior .etiqueta.pausa,
+body.interface-na-sala #app .barra-superior .botao-redondo,
+body.interface-na-sala #app .barra-superior .botao-secundario {
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.15);
 }
 
-.slot-placar .frota {
-  flex-wrap: nowrap;
-  overflow: hidden;
+body.interface-na-sala #app .barra-superior .etiqueta.pausa {
+  background: var(--cor-superficie);
 }
 
-/* Monitores: cada bloco ocupa a altura toda e rola por dentro */
-.slot-monitor .slot-rolagem > .coluna {
-  min-height: 100%;
+/* Falas da Dona Socorro que vinham dentro das telas do telão */
+.hud-sala {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: min(28rem, calc(100vw - 2rem));
+  padding: 0.25rem;
+  border: 2px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+.hud-sala[hidden] {
+  display: none;
+}
+
+.hud-sala .fala-socorro {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
 }
 
 .slot-mapa .mapa-svg {
-  max-height: none;
+  max-height: 410px; /* deixa a frota visível embaixo, sem rolar */
 }
 
 /* Telão: a tela inteira, como uma página */

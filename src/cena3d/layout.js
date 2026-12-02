@@ -6,10 +6,11 @@
 /**
  * @typedef {'sala' | 'mesa' | 'telao' | 'fora'} Enquadramento
  *   sala  = vista geral (menu por cima);
- *   mesa  = câmera na cadeira, jogo dentro dos três monitores e do painel;
+ *   mesa  = câmera na cadeira, jogo dentro dos três monitores;
  *   telao = câmera de frente para o telão da parede do fundo, com a tela inteira nele;
  *   fora  = tela estreita: interface em 2D, sem a sala.
- * @typedef {'placar' | 'fila' | 'chamada' | 'mapa'} Bloco
+ * @typedef {'colapso' | 'fila' | 'chamada' | 'mapa' | 'frota'} Bloco
+ * @typedef {'fila' | 'chamada' | 'mapa'} Monitor
  * @typedef {{ largura: number, altura: number }} Tamanho
  */
 
@@ -17,27 +18,28 @@
 export const ESCALA_MONITOR = 0.001;
 
 /**
- * Tamanho em pixels de CSS de cada área da mesa. Esquerda = fila, meio = chamada, direita = mapa;
- * o placar (relógio, dia, Colapso e frota) fica num painel acima dos três.
- * @type {Readonly<Record<Bloco, Tamanho>>}
+ * Tamanho em pixels de CSS de cada monitor: esquerda = fila, meio = chamada, direita = mapa.
+ * @type {Readonly<Record<Monitor, Tamanho>>}
  */
-export const AREAS_DA_MESA = Object.freeze({
-  placar: { largura: 1360, altura: 96 },
-  fila: { largura: 400, altura: 560 },
-  chamada: { largura: 560, altura: 600 },
-  mapa: { largura: 440, altura: 560 }
+export const MONITORES = Object.freeze({
+  fila: { largura: 400, altura: 600 },
+  chamada: { largura: 560, altura: 640 },
+  mapa: { largura: 440, altura: 600 }
 });
 
 /** Telão da parede do fundo: pixels de CSS e metros por pixel. */
-export const TELAO = Object.freeze({ largura: 1280, altura: 760, escala: 0.0022 });
+export const TELAO = Object.freeze({ largura: 1000, altura: 590, escala: 0.0022 });
 
 /** Abaixo disto (largura em px ou proporção da janela), a interface fica em 2D. */
 export const LARGURA_MINIMA = 900;
 export const ASPECTO_MINIMO = 1.05;
 
-/** Telas que acontecem na mesa, com os blocos que vão para os monitores. */
-const TELAS_NA_MESA = /** @type {Record<string, Bloco[]>} */ ({
-  jogo: ['placar', 'fila', 'chamada', 'mapa']
+/**
+ * Telas que acontecem na mesa: o que vai em cada monitor, de cima para baixo.
+ * Relógio, dia e estado do escritório não vão para monitor nenhum: ficam nos objetos da sala.
+ */
+const TELAS_NA_MESA = /** @type {Record<string, Record<Monitor, Bloco[]>>} */ ({
+  jogo: { fila: ['colapso', 'fila'], chamada: ['chamada'], mapa: ['mapa', 'frota'] }
 });
 
 /** Telas que ficam por cima da vista geral da sala. */
@@ -52,12 +54,22 @@ export function cabemMonitores(largura, altura) {
  * Plano de uma tela: para onde a câmera olha e o que sai do HTML para dentro da sala.
  * @param {string} tela
  * @param {boolean} monitores  resultado de cabemMonitores()
- * @returns {{ enquadramento: Enquadramento, blocos: Bloco[], telaInteira: boolean }}
+ * @returns {{ enquadramento: Enquadramento, monitores: Partial<Record<Monitor, Bloco[]>>, telaInteira: boolean }}
  */
 export function planoDaTela(tela, monitores) {
-  if (TELAS_NA_SALA.has(tela)) return { enquadramento: 'sala', blocos: [], telaInteira: false };
-  if (!monitores) return { enquadramento: 'fora', blocos: [], telaInteira: false };
-  const blocos = TELAS_NA_MESA[tela];
-  if (blocos) return { enquadramento: 'mesa', blocos: [...blocos], telaInteira: false };
-  return { enquadramento: 'telao', blocos: [], telaInteira: true };
+  if (TELAS_NA_SALA.has(tela)) return { enquadramento: 'sala', monitores: {}, telaInteira: false };
+  if (!monitores) return { enquadramento: 'fora', monitores: {}, telaInteira: false };
+  const mesa = TELAS_NA_MESA[tela];
+  if (mesa) return { enquadramento: 'mesa', monitores: structuredClone(mesa), telaInteira: false };
+  return { enquadramento: 'telao', monitores: {}, telaInteira: true };
+}
+
+/**
+ * Texto do relógio de parede: hora do expediente e dia.
+ * @param {string} hora  "09:17"
+ * @param {number} dia
+ * @param {number} totalDias
+ */
+export function textoDoRelogio(hora, dia, totalDias) {
+  return { hora: /^\d{1,2}:\d{2}$/.test(hora) ? hora.padStart(5, '0') : '--:--', dia: `DIA ${dia} DE ${totalDias}` };
 }

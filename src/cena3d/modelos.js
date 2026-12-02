@@ -3,16 +3,16 @@
 // Pegada de brinquedo: cantos arredondados, cabeças grandes, cores chapadas.
 //
 // Planta da sala (metros; y para cima; o operador olha para -z):
-//   parede de trás (z = 2,6) ─ cadeira do operador ─ mesa com 3 monitores e painel (z ≈ 1,1 a 1,75)
+//   parede de trás (z = 2,6) ─ cadeira do operador ─ mesa com 3 monitores (z ≈ 1,1 a 1,75)
 //   colegas no meio da sala, de frente para o operador
-//   parede do fundo (z = -4,2): telão do Jornal Ameno, ar-condicionado "QUEBRADO", cartaz
-//   parede da direita (x = 3,6): janelas com o pôr do sol e coqueiros, relógio
+//   parede do fundo (z = -4,2): relógio digital (hora e dia), telão do Jornal Ameno, ar-condicionado, cartaz
+//   parede da direita (x = 3,6): janelas com o pôr do sol e coqueiros
 //   parede da esquerda (x = -3,6): quadro de cortiça com o mapa, bebedouro
 // As paredes são planos de um lado só: vistos de fora, somem (a câmera nunca fica presa atrás deles).
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { AREAS_DA_MESA, ESCALA_MONITOR, TELAO } from './layout.js';
+import { MONITORES, ESCALA_MONITOR, TELAO } from './layout.js';
 
 /**
  * Cores da sala. Vêm das variáveis --sala-* de tema.css (lidas em cena.js); estes são os padrões.
@@ -120,20 +120,13 @@ function quadro(w, h, textura, basico = false) {
 
 /**
  * Tela "apagada" de monitor (aparece na vista geral, quando a interface não está nela).
- * @param {Paleta} cor @param {'lista' | 'chamada' | 'mapa' | 'placar'} tipo
+ * @param {Paleta} cor @param {'lista' | 'chamada' | 'mapa'} tipo
  */
 function texturaDeTela(cor, tipo) {
-  const [w, h] = tipo === 'placar' ? [512, 40] : [256, 300];
+  const [w, h] = [256, 300];
   return texturaDesenhada(w, h, (ctx) => {
     ctx.fillStyle = cor.tela;
     ctx.fillRect(0, 0, w, h);
-    if (tipo === 'placar') {
-      ctx.fillStyle = cor.alerta;
-      ctx.fillRect(0, 0, w, 5);
-      ctx.fillStyle = '#d9d2c3';
-      for (let i = 0; i < 6; i++) ctx.fillRect(12 + i * 82, 14, 64, 16);
-      return;
-    }
     ctx.fillStyle = '#d9d2c3';
     ctx.fillRect(14, 12, w * 0.5, 12);
     if (tipo === 'mapa') {
@@ -316,8 +309,9 @@ function montarColega(mat, cor, pessoa) {
 /**
  * Monta a central inteira.
  * @param {Paleta} cor
- * @returns {{ grupo: THREE.Group, areas: Record<'placar' | 'fila' | 'chamada' | 'mapa' | 'telao', Area>,
- *   enquadramentos: { mesa: Retangulo, telao: Retangulo }, objetos: Record<string, THREE.Object3D> }}
+ * @returns {{ grupo: THREE.Group, areas: Record<'fila' | 'chamada' | 'mapa' | 'telao', Area>,
+ *   enquadramentos: { mesa: Retangulo, telao: Retangulo }, objetos: Record<string, THREE.Object3D>,
+ *   mostrar: { ar: (estado: 'ligado' | 'maximo' | 'quebrado') => void, relogio: (hora: string, dia: string) => void, goteira: (sim: boolean) => void } }}
  */
 export function montarSala(cor) {
   const mat = criarMateriais();
@@ -400,11 +394,19 @@ export function montarSala(cor) {
   sala.add(telao);
   objetos.telao = telao;
 
-  // --- Ar-condicionado quebrado, com placa
+  // --- Ar-condicionado: o estado do dia aparece nele (ligado, no máximo ou quebrado, com placa)
   const ar = new THREE.Group();
-  ar.add(peca(caixa(1.0, 0.32, 0.26, 0.05), mat(cor.monitorClaro), [0, 0, 0]));
-  for (let i = 0; i < 4; i++) ar.add(peca(new THREE.BoxGeometry(0.86, 0.015, 0.02), mat(cor.metal), [0, -0.1 + i * 0.03, 0.13]));
-  ar.add(peca(new THREE.SphereGeometry(0.02, 6, 4), mat(cor.alerta), [0.42, 0.1, 0.13]));
+  ar.add(peca(caixa(0.9, 0.3, 0.26, 0.05), mat(cor.monitorClaro), [0, 0, 0]));
+  for (let i = 0; i < 4; i++) ar.add(peca(new THREE.BoxGeometry(0.78, 0.015, 0.02), mat(cor.metal), [0, -0.1 + i * 0.03, 0.13]));
+  const luzAr = new THREE.MeshBasicMaterial({ color: '#3ecf6a' });
+  ar.add(peca(new THREE.SphereGeometry(0.022, 6, 4), luzAr, [0.39, 0.09, 0.13]));
+  const visorAr = texturaDesenhada(160, 64, () => {});
+  ar.add(peca(new THREE.PlaneGeometry(0.2, 0.08), new THREE.MeshBasicMaterial({ map: visorAr }), [0.24, 0.07, 0.131]));
+  const ventoAr = new THREE.Group();
+  const materialVento = new THREE.MeshBasicMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.7 });
+  for (let i = 0; i < 5; i++) ventoAr.add(peca(caixa(0.025, 0.34, 0.012, 0.006), materialVento, [-0.32 + i * 0.16, -0.33, 0.22], [0.55, 0, 0]));
+  ar.add(ventoAr);
+  const quebrado = new THREE.Group();
   const placaAr = quadro(
     0.5,
     0.2,
@@ -422,12 +424,42 @@ export function montarSala(cor) {
   );
   placaAr.position.set(-0.08, -0.26, 0.14);
   placaAr.rotation.z = 0.1;
-  ar.add(placaAr);
-  ar.add(peca(new THREE.BoxGeometry(0.008, 0.12, 0.008), mat(cor.texto), [-0.22, -0.13, 0.14], [0, 0, 0.5]));
-  ar.add(peca(new THREE.BoxGeometry(0.008, 0.12, 0.008), mat(cor.texto), [0.08, -0.13, 0.14], [0, 0, -0.4]));
-  ar.position.set(2.62, 2.55, Z_FUNDO + 0.14);
+  quebrado.add(placaAr);
+  quebrado.add(peca(new THREE.BoxGeometry(0.008, 0.12, 0.008), mat(cor.texto), [-0.22, -0.13, 0.14], [0, 0, 0.5]));
+  quebrado.add(peca(new THREE.BoxGeometry(0.008, 0.12, 0.008), mat(cor.texto), [0.08, -0.13, 0.14], [0, 0, -0.4]));
+  ar.add(quebrado);
+  ar.position.set(2.25, 2.55, Z_FUNDO + 0.14);
   sala.add(ar);
   objetos.arCondicionado = ar;
+
+  /** @param {'ligado' | 'maximo' | 'quebrado'} estadoAr */
+  const mostrarAr = (estadoAr) => {
+    const ligado = estadoAr !== 'quebrado';
+    quebrado.visible = !ligado;
+    ventoAr.visible = ligado;
+    ventoAr.scale.y = estadoAr === 'maximo' ? 1.5 : 1;
+    luzAr.color.set(ligado ? (estadoAr === 'maximo' ? '#ffb020' : '#3ecf6a') : cor.alerta);
+    const ctx = /** @type {CanvasRenderingContext2D} */ (visorAr.image.getContext('2d'));
+    ctx.fillStyle = '#1d2b22';
+    ctx.fillRect(0, 0, 160, 64);
+    ctx.fillStyle = ligado ? '#9dffb0' : '#ff8a7a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px ui-monospace, monospace';
+    ctx.fillText({ ligado: '22°C', maximo: '16 MÁX', quebrado: 'ERRO' }[estadoAr] ?? '', 80, 45);
+    visorAr.needsUpdate = true;
+  };
+
+  // --- Goteira com balde (dia 5)
+  const goteira = new THREE.Group();
+  goteira.add(peca(new THREE.CylinderGeometry(0.17, 0.13, 0.3, 8, 1, true), mat(cor.luminaria), [0, 0.15, 0]));
+  goteira.add(peca(new THREE.CylinderGeometry(0.15, 0.15, 0.01, 8), mat('#6aa7d8'), [0, 0.22, 0]));
+  goteira.add(peca(new THREE.TorusGeometry(0.15, 0.01, 4, 10, Math.PI), mat(cor.metal), [0, 0.34, 0]));
+  goteira.add(peca(new THREE.CylinderGeometry(0.45, 0.45, 0.005, 10), new THREE.MeshBasicMaterial({ color: '#8fc3e6', transparent: true, opacity: 0.6 }), [0.15, 0.004, 0.1]));
+  for (const y of [1.2, 2.1]) goteira.add(peca(new THREE.SphereGeometry(0.03, 6, 4), mat('#6aa7d8'), [0, y, 0]));
+  goteira.position.set(1.75, 0, 2.05);
+  goteira.visible = false;
+  sala.add(goteira);
+  objetos.goteira = goteira;
 
   // --- Cartaz "Dias sem colapso: 0"
   const cartaz = quadro(
@@ -448,21 +480,34 @@ export function montarSala(cor) {
       ctx.fillText('0', 128, 270);
     })
   );
-  cartaz.position.set(-2.65, 1.75, Z_FUNDO + 0.01);
+  cartaz.position.set(-3.1, 1.7, Z_FUNDO + 0.01);
   cartaz.rotation.z = -0.04;
   sala.add(cartaz);
   objetos.cartaz = cartaz;
 
-  // --- Relógio de parede
+  // --- Relógio digital da central, na parede do fundo: hora do expediente e dia
   const relogio = new THREE.Group();
-  relogio.add(peca(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 12), mat(cor.monitorClaro), [0, 0, 0], [Math.PI / 2, 0, 0]));
-  relogio.add(peca(new THREE.CylinderGeometry(0.18, 0.18, 0.01, 12), mat(cor.cartaz), [0, 0, 0.026], [Math.PI / 2, 0, 0]));
-  relogio.add(peca(new THREE.BoxGeometry(0.02, 0.12, 0.01), mat(cor.texto), [0, 0.05, 0.035]));
-  relogio.add(peca(new THREE.BoxGeometry(0.1, 0.02, 0.01), mat(cor.texto), [0.04, 0, 0.035]));
-  relogio.position.set(X_DIR - 0.03, 2.45, -1.45);
-  relogio.rotation.y = -Math.PI / 2;
+  relogio.add(peca(caixa(1.16, 0.6, 0.08, 0.03), mat(cor.monitor), [0, 0, 0]));
+  const visorRelogio = texturaDesenhada(512, 256, () => {});
+  relogio.add(peca(new THREE.PlaneGeometry(1.06, 0.5), new THREE.MeshBasicMaterial({ map: visorRelogio }), [0, 0, 0.041]));
+  relogio.position.set(-2.0, 2.3, Z_FUNDO + 0.05);
   sala.add(relogio);
   objetos.relogio = relogio;
+
+  /** @param {string} hora @param {string} textoDia */
+  const mostrarRelogio = (hora, textoDia) => {
+    const ctx = /** @type {CanvasRenderingContext2D} */ (visorRelogio.image.getContext('2d'));
+    ctx.fillStyle = '#16121c';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffb347';
+    ctx.font = 'bold 150px ui-monospace, "Courier New", monospace';
+    ctx.fillText(hora, 256, 160);
+    ctx.fillStyle = '#ffd9a0';
+    ctx.font = 'bold 44px system-ui, sans-serif';
+    ctx.fillText(textoDia, 256, 228);
+    visorRelogio.needsUpdate = true;
+  };
 
   // --- Quadro de cortiça com o mapa, na parede da esquerda
   const cortica = new THREE.Group();
@@ -563,19 +608,18 @@ export function montarSala(cor) {
   sala.add(mesa);
   const TOPO = 0.78;
 
-  // Monitores com a interface: esquerda = fila, meio = chamada, direita = mapa; painel em cima.
+  // Monitores com a interface: esquerda = Colapso e fila, meio = chamada, direita = mapa e frota.
   const BORDA = 0.026;
   const FOLGA = 0.014;
   const ANGULO = (32 * Math.PI) / 180;
   const Z_TELA = 1.08; // face da tela do meio
-  const metros = (/** @type {keyof typeof AREAS_DA_MESA} */ b) => ({
-    w: AREAS_DA_MESA[b].largura * ESCALA_MONITOR,
-    h: AREAS_DA_MESA[b].altura * ESCALA_MONITOR
+  const metros = (/** @type {keyof typeof MONITORES} */ b) => ({
+    w: MONITORES[b].largura * ESCALA_MONITOR,
+    h: MONITORES[b].altura * ESCALA_MONITOR
   });
   const meio = metros('chamada');
   const esq = metros('fila');
   const dir = metros('mapa');
-  const placar = metros('placar');
   const yTelas = 0.9 + meio.h / 2; // as três telas centradas na mesma altura
   /** @type {Record<string, Area>} */
   const areas = {};
@@ -606,8 +650,8 @@ export function montarSala(cor) {
     areas[bloco] = {
       posicao: [centro[0] + Math.sin(rotY) * 0.002, centro[1], centro[2] + Math.cos(rotY) * 0.002],
       rotacaoY: rotY,
-      largura: AREAS_DA_MESA[bloco].largura,
-      altura: AREAS_DA_MESA[bloco].altura,
+      largura: MONITORES[bloco].largura,
+      altura: MONITORES[bloco].altura,
       escala: ESCALA_MONITOR
     };
   };
@@ -618,19 +662,6 @@ export function montarSala(cor) {
   monitor('fila', [-dobra - meiaEsq * Math.cos(ANGULO), yTelas, Z_TELA + meiaEsq * Math.sin(ANGULO)], ANGULO, 'lista');
   const meiaDir = dir.w / 2 + BORDA;
   monitor('mapa', [dobra + meiaDir * Math.cos(ANGULO), yTelas, Z_TELA + meiaDir * Math.sin(ANGULO)], -ANGULO, 'mapa');
-
-  // Painel de status em cima dos monitores, preso em duas hastes
-  const yPlacar = yTelas + meio.h / 2 + BORDA * 2 + 0.035 + placar.h / 2;
-  const zPlacar = Z_TELA - 0.03;
-  const painel = new THREE.Group();
-  painel.add(peca(caixa(placar.w + BORDA * 2, placar.h + BORDA * 2, 0.04, 0.015), mat(cor.monitor), [0, 0, -0.022]));
-  painel.add(peca(new THREE.PlaneGeometry(placar.w, placar.h), new THREE.MeshBasicMaterial({ map: texturaDeTela(cor, 'placar') }), [0, 0, 0.001]));
-  painel.position.set(0, yPlacar, zPlacar);
-  sala.add(painel);
-  for (const x of [-placar.w * 0.36, placar.w * 0.36])
-    sala.add(peca(new THREE.CylinderGeometry(0.018, 0.018, yPlacar - TOPO, 6), mat(cor.metal), [x, TOPO + (yPlacar - TOPO) / 2, zPlacar - 0.12]));
-  objetos.placar = painel;
-  areas.placar = { posicao: [0, yPlacar, zPlacar + 0.002], rotacaoY: 0, largura: AREAS_DA_MESA.placar.largura, altura: AREAS_DA_MESA.placar.altura, escala: ESCALA_MONITOR };
 
   areas.telao = {
     posicao: [telaoCentro[0], telaoCentro[1], telaoCentro[2] + 0.014],
@@ -754,15 +785,17 @@ export function montarSala(cor) {
   const xEsq = -dobra - 2 * meiaEsq * Math.cos(ANGULO);
   const xDir = dobra + 2 * meiaDir * Math.cos(ANGULO);
   const zPontas = Z_TELA + 2 * Math.max(meiaEsq, meiaDir) * Math.sin(ANGULO);
-  const topo = yPlacar + placar.h / 2 + BORDA + 0.01;
-  const base = TOPO + 0.05;
+  // Uma faixa acima dos monitores mostra a parede do fundo: relógio, telão e ar-condicionado.
+  const topo = yTelas + meio.h / 2 + BORDA + 0.17;
+  const base = 0.86;
   return {
     grupo: sala,
-    areas: /** @type {Record<'placar' | 'fila' | 'chamada' | 'mapa' | 'telao', Area>} */ (areas),
+    areas: /** @type {Record<'fila' | 'chamada' | 'mapa' | 'telao', Area>} */ (areas),
     enquadramentos: {
       mesa: { centro: [(xEsq + xDir) / 2, (topo + base) / 2, zPontas], largura: xDir - xEsq + 0.02, altura: topo - base },
       telao: { centro: areas.telao.posicao, largura: telaoLargura + 0.2, altura: telaoAltura + 0.2 }
     },
-    objetos
+    objetos,
+    mostrar: { ar: mostrarAr, relogio: mostrarRelogio, goteira: (sim) => (goteira.visible = sim) }
   };
 }
