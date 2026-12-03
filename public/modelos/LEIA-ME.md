@@ -28,7 +28,8 @@ publicado de novo. Para ver o modelo novo sem esperar o cache, recarregue o jogo
 - **1 unidade = 1 metro.** O chão fica em y = 0 e o operador olha para −Z.
 - **Não tire o objeto do lugar dentro do arquivo.** A posição na sala vem do jogo. A origem do
   arquivo (0, 0, 0) é o ponto em que o objeto fica preso na sala. Para mudar o objeto de lugar,
-  peça a mudança no código.
+  peça a mudança no código. Se o objeto inteiro vier deslocado mais de 1,5 m da origem (por
+  exemplo, arrastado sem querer no editor), o jogo o põe de volta na origem.
 - **Monitores:** a interface do jogo (fila, chamada, mapa) é desenhada por cima da tela, que tem
   tamanho fixo e fica centrada na origem, virada para +Z. Mude a carcaça e o pé à vontade, mas
   deixe o vão da tela do mesmo tamanho e no mesmo lugar.

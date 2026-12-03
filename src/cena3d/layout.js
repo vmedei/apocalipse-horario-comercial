@@ -1,17 +1,16 @@
 // @ts-check
 // O que aparece em cada monitor da sala 3D, em cada tela do jogo. Funções puras, testadas no Vitest.
 // As telas HTML continuam sendo montadas por src/telas/; a sala só leva os blocos marcados com
-// data-bloco para dentro dos monitores, ou a tela inteira para o telão, o jornal ou a prancheta.
+// data-bloco para dentro dos monitores, ou a tela inteira para o telão ou a prancheta.
 
 /**
- * @typedef {'sala' | 'mesa' | 'telao' | 'jornal' | 'maquete' | 'fora'} Enquadramento
+ * @typedef {'sala' | 'mesa' | 'telao' | 'maquete' | 'fora'} Enquadramento
  *   sala    = vista geral (menu por cima);
  *   mesa    = câmera na cadeira, jogo dentro dos três monitores;
  *   telao   = câmera de frente para o telão da parede do fundo, com a tela inteira nele;
- *   jornal  = o jornal da manhã impresso, apoiado no teclado da mesa do operador;
  *   maquete = a prancheta (investimentos, final) ao lado da maquete de Porto Ameno;
  *   fora    = tela estreita: interface em 2D, sem a sala.
- * @typedef {'telao' | 'jornal' | 'prancheta'} AreaDeTela  onde uma tela inteira pode ir
+ * @typedef {'telao' | 'prancheta'} AreaDeTela  onde uma tela inteira pode ir
  * @typedef {'colapso' | 'fila' | 'chamada' | 'mapa' | 'frota'} Bloco
  * @typedef {'fila' | 'chamada' | 'mapa'} Monitor
  * @typedef {{ largura: number, altura: number }} Tamanho
@@ -33,13 +32,11 @@ export const MONITORES = Object.freeze({
 /** Telão da parede do fundo: pixels de CSS e metros por pixel. */
 export const TELAO = Object.freeze({ largura: 1000, altura: 590, escala: 0.0022 });
 
-/** Jornal impresso na mesa e prancheta ao lado da maquete (1 px = 1 mm). */
-export const JORNAL = Object.freeze({ largura: 560, altura: 500, escala: 0.001 });
+/** Prancheta ao lado da maquete (1 px = 1 mm). */
 export const PRANCHETA = Object.freeze({ largura: 600, altura: 680, escala: 0.001 });
 
 /** Telas que vão inteiras para um lugar próprio da sala (as outras vão para o telão). */
 const TELAS_COM_LUGAR = /** @type {Record<string, { enquadramento: Enquadramento, area: AreaDeTela }>} */ ({
-  jornal: { enquadramento: 'jornal', area: 'jornal' },
   investimentos: { enquadramento: 'maquete', area: 'prancheta' },
   final: { enquadramento: 'maquete', area: 'prancheta' }
 });

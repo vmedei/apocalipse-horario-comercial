@@ -38,6 +38,23 @@ function prepararMateriais(raiz) {
   });
 }
 
+/** A partir desta distância (metros), um deslocamento na raiz do arquivo é tratado como engano. */
+const DESLOCAMENTO_MAXIMO = 1.5;
+
+/**
+ * Editores às vezes salvam o objeto inteiro deslocado (por exemplo, arrastado para cima sem
+ * querer). Como a posição na sala vem do jogo, a raiz do arquivo volta para a origem.
+ * @param {THREE.Object3D} cena @param {string} arquivo
+ */
+function recentralizar(cena, arquivo) {
+  for (const raiz of cena.children) {
+    if (raiz.position.length() > DESLOCAMENTO_MAXIMO) {
+      console.warn(`Modelos 3D: ${arquivo} veio deslocado (${raiz.position.toArray().map((n) => n.toFixed(2)).join(', ')} m); voltou para a origem.`);
+      raiz.position.set(0, 0, 0);
+    }
+  }
+}
+
 /**
  * Põe o modelo no lugar do conteúdo do objeto, mantendo posição, giro, escala e as partes
  * do jogo (marcadas com userData.dinamico).
@@ -69,6 +86,7 @@ export async function carregarModelos(sala, aoMudar) {
   const carregar = (arquivo) =>
     carregador.loadAsync(PASTA + arquivo).then((gltf) => {
       prepararMateriais(gltf.scene);
+      recentralizar(gltf.scene, arquivo);
       return gltf.scene;
     });
 

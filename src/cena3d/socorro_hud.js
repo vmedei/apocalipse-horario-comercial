@@ -38,8 +38,8 @@ export function instalarBustoDaSocorro(modeloNaSala, { reduzir }) {
   luz.position.set(0.6, 2, -1.5);
   cena.add(luz);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 10);
-  camera.position.set(0.18, 1.3, -0.95);
-  camera.lookAt(0, 1.15, 0);
+  camera.position.set(0.2, 1.36, -1.1);
+  camera.lookAt(0, 1.2, 0);
 
   /** @type {THREE.Group} */
   let busto = new THREE.Group();

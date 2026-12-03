@@ -35,7 +35,7 @@ const QUADROS_POR_SEGUNDO = 30; // basta para o balanço lento do menu e poupa c
  * desenha certo mas erra o clique (a perspectiva do CSS perde precisão).
  */
 const MM = 1000;
-const NOMES_DAS_AREAS = /** @type {const} */ (['fila', 'chamada', 'mapa', 'telao', 'jornal', 'prancheta']);
+const NOMES_DAS_AREAS = /** @type {const} */ (['fila', 'chamada', 'mapa', 'telao', 'prancheta']);
 const MONITORES_DA_MESA = new Set(['fila', 'chamada', 'mapa']);
 
 /** Lê uma variável CSS do <body> (as cores mudam com o dia). */
@@ -156,7 +156,6 @@ export function instalarSala() {
   function poseDe(enq, t) {
     if (enq === 'mesa') return poseDeFrente(sala.enquadramentos.mesa, aspecto, { folga: 1.0, inclinacao: 0.12 });
     if (enq === 'telao') return poseDeFrente(sala.enquadramentos.telao, aspecto, { folga: 1.18 }); // com parede em volta
-    if (enq === 'jornal') return poseDeFrente(sala.enquadramentos.jornal, aspecto, { folga: 1.25 });
     if (enq === 'maquete') return ajustarAoAspecto(sala.enquadramentos.maquete, aspecto);
     return poseDaSala(aspecto, balanco(t));
   }
@@ -248,7 +247,7 @@ export function instalarSala() {
     corpo.toggle('na-sala', novo === 'sala');
     corpo.toggle('sala-oculta', novo === 'fora');
     corpo.toggle('interface-na-sala', novo !== 'sala' && novo !== 'fora');
-    corpo.toggle('interface-no-telao', novo === 'telao' || novo === 'jornal' || novo === 'maquete');
+    corpo.toggle('interface-no-telao', novo === 'telao' || novo === 'maquete');
     if (novo === anterior && !transicao) {
       desenhar();
       return;
@@ -311,7 +310,7 @@ export function instalarSala() {
       const destino = areas[plano.telaInteira].rolagem;
       for (const no of [...app.children]) mover(no, destino);
       destino.scrollTop = 0;
-      // A Dona Socorro fala no HUD, não no telão, no jornal nem na prancheta.
+      // A Dona Socorro fala no HUD, não no telão nem na prancheta.
       for (const fala of [...destino.querySelectorAll('.fala-socorro')]) mover(fala, textoHud);
     }
     for (const [monitor, blocos] of Object.entries(plano.monitores)) {
@@ -325,7 +324,6 @@ export function instalarSala() {
     if (estado.tela === 'jornal' || estado.tela === 'menu') horaNaParede = '08:00';
     if (estado.tela !== 'jogo') quadroDoJogo = null; // fora do expediente a mesa fica arrumada
     atualizarParede();
-    sala.reacoes.mostrarJornal(plano.enquadramento === 'jornal');
     atualizarMaquete();
     mudarPara(plano.enquadramento);
   }

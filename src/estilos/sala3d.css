@@ -189,7 +189,7 @@ body.interface-na-sala #app .barra-superior .etiqueta.pausa {
   margin: 0 auto;
 }
 
-/* Jornal impresso na mesa e prancheta da maquete: páginas estreitas, uma coluna só */
+/* Prancheta da maquete: página estreita, uma coluna só */
 .slot-pagina {
   border-radius: 4px;
 }
@@ -198,11 +198,6 @@ body.interface-na-sala #app .barra-superior .etiqueta.pausa {
   padding: 20px 22px;
 }
 
-.slot-jornal {
-  background: #fbf7ee;
-}
-
-.slot-jornal .slot-rolagem > .tela,
 .slot-prancheta .slot-rolagem > .tela {
   max-width: 100%;
   margin: 0;

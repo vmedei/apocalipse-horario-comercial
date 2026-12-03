@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { MONITORES, ESCALA_MONITOR, TELAO, JORNAL, PRANCHETA } from './layout.js';
+import { MONITORES, ESCALA_MONITOR, TELAO, PRANCHETA } from './layout.js';
 import { CENTROS, CENTRAL } from '../ui/mapa.js';
 
 /**
@@ -410,8 +410,8 @@ function montarSocorro(mat, cor) {
 /**
  * Monta a central inteira.
  * @param {Paleta} cor
- * @returns {{ grupo: THREE.Group, areas: Record<'fila' | 'chamada' | 'mapa' | 'telao' | 'jornal' | 'prancheta', Area>,
- *   enquadramentos: { mesa: Retangulo, telao: Retangulo, jornal: Retangulo & { normal: [number, number, number] }, maquete: import('./camera.js').Pose }, objetos: Record<string, THREE.Object3D>,
+ * @returns {{ grupo: THREE.Group, areas: Record<'fila' | 'chamada' | 'mapa' | 'telao' | 'prancheta', Area>,
+ *   enquadramentos: { mesa: Retangulo, telao: Retangulo, maquete: import('./camera.js').Pose }, objetos: Record<string, THREE.Object3D>,
  *   mostrar: { ar: (estado: 'ligado' | 'maximo' | 'quebrado') => void, relogio: (hora: string, dia: string) => void, goteira: (sim: boolean) => void } }}
  */
 export function montarSala(cor) {
@@ -699,8 +699,10 @@ export function montarSala(cor) {
   sentado.position.y = 0.42;
   emPe.add(sentado);
   emPe.add(peca(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 8), mat(cor.caneca), [0.22, 1.18, -0.2]));
-  emPe.position.set(X_ESQ + 0.95, 0, -3.1);
-  emPe.rotation.y = Math.PI * 0.8;
+  // Perto das janelas, de caneca na mão, virado para a sala: assim ele aparece na vista geral
+  // (no canto do bebedouro, ficava escondido atrás do menu).
+  emPe.position.set(2.65, 0, -0.85);
+  emPe.rotation.y = 2.3;
   registrar('colega_em_pe', emPe);
 
   // --- Colegas trabalhando, de frente para o operador
@@ -901,7 +903,7 @@ export function montarSala(cor) {
 
 
 
-  // =============== Dona Socorro, o jornal impresso e o canto da maquete (marco V3) ===============
+  // =============== Dona Socorro e o canto da maquete (marco V3) ===============
   // Mesa da Dona Socorro, à esquerda do operador, virada para ele
   const mesaSocorro = new THREE.Group();
   mesaSocorro.add(montarMesa(mat, cor, 1.4, 0.75));
@@ -939,26 +941,6 @@ export function montarSala(cor) {
   socorro.position.set(-2.95, 0, 1.75);
   socorro.rotation.y = -Math.PI / 2;
   registrar('socorro', socorro);
-
-  // Jornal da manhã impresso, apoiado no monitor do meio (só aparece na tela do jornal)
-  const centroJornal = new THREE.Vector3(0, 1.0, 1.4);
-  const olhoNaMesa = new THREE.Vector3(0, 1.62, 2.2);
-  const jornalImpresso = new THREE.Group();
-  jornalImpresso.add(peca(new THREE.BoxGeometry(JORNAL.largura * JORNAL.escala + 0.03, JORNAL.altura * JORNAL.escala + 0.03, 0.006), mat(cor.cartaz), [0, 0, -0.004]));
-  jornalImpresso.position.copy(centroJornal);
-  jornalImpresso.lookAt(olhoNaMesa);
-  jornalImpresso.visible = false;
-  jornalImpresso.name = 'jornal_impresso';
-  sala.add(jornalImpresso);
-  const normalJornal = olhoNaMesa.clone().sub(centroJornal).normalize();
-  areas.jornal = {
-    posicao: /** @type {[number, number, number]} */ (centroJornal.clone().addScaledVector(normalJornal, 0.002).toArray()),
-    rotacaoY: 0,
-    rotacao: /** @type {[number, number, number]} */ ([jornalImpresso.rotation.x, jornalImpresso.rotation.y, jornalImpresso.rotation.z]),
-    largura: JORNAL.largura,
-    altura: JORNAL.altura,
-    escala: JORNAL.escala
-  };
 
   // Canto da maquete: mesa comprida perto da parede da esquerda e um cavalete com a prancheta.
   // A câmera olha para -x; a prancheta fica à esquerda da tela e a maquete à direita.
@@ -1484,9 +1466,7 @@ export function montarSala(cor) {
       renovar,
       /** @param {number} t @param {number} duracao */
       tocarTelefone: (t, duracao) => (tocandoAte = t + duracao),
-      mostrarMaquete,
-      /** @param {boolean} sim */
-      mostrarJornal: (sim) => (jornalImpresso.visible = sim)
+      mostrarMaquete
     };
   }
 
@@ -1499,11 +1479,10 @@ export function montarSala(cor) {
   const base = 0.8;
   return {
     grupo: sala,
-    areas: /** @type {Record<'fila' | 'chamada' | 'mapa' | 'telao' | 'jornal' | 'prancheta', Area>} */ (areas),
+    areas: /** @type {Record<'fila' | 'chamada' | 'mapa' | 'telao' | 'prancheta', Area>} */ (areas),
     enquadramentos: {
       mesa: { centro: [(xEsq + xDir) / 2, (topo + base) / 2, zPontas], largura: xDir - xEsq + 0.02, altura: topo - base },
       telao: { centro: areas.telao.posicao, largura: telaoLargura + 0.2, altura: telaoAltura + 0.2 },
-      jornal: { centro: areas.jornal.posicao, largura: JORNAL.largura * JORNAL.escala + 0.04, altura: JORNAL.altura * JORNAL.escala + 0.04, normal: /** @type {[number, number, number]} */ (normalJornal.toArray()) },
       maquete: cameraMaquete
     },
     objetos,

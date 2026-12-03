@@ -3,8 +3,8 @@ import { FOV, duracaoTransicao, suavizar, interpolarPose, arcoDoVoo, ajustarAoAs
 import { planoDaTela, cabemMonitores, textoDoRelogio, MONITORES, TELAO } from '../src/cena3d/layout.js';
 import { deveUsar3D } from '../src/cena3d/suporte.js';
 
-const TELAS_DE_TELAO = ['relatorio', 'debriefing', 'sobre', 'demitido'];
-const OUTRAS_TELAS = ['jornal', 'investimentos', 'final', ...TELAS_DE_TELAO];
+const TELAS_DE_TELAO = ['jornal', 'relatorio', 'debriefing', 'sobre', 'demitido'];
+const OUTRAS_TELAS = ['investimentos', 'final', ...TELAS_DE_TELAO];
 
 describe('o que vai em cada lugar da sala', () => {
   it('o menu fica por cima da vista geral', () => {
@@ -39,8 +39,7 @@ describe('o que vai em cada lugar da sala', () => {
     }
   });
 
-  it('o jornal da manhã vai impresso para a mesa; investimentos e final, para a prancheta da maquete', () => {
-    expect(planoDaTela('jornal', true)).toEqual({ enquadramento: 'jornal', monitores: {}, telaInteira: 'jornal' });
+  it('investimentos e final vão para a prancheta da maquete', () => {
     expect(planoDaTela('investimentos', true)).toEqual({ enquadramento: 'maquete', monitores: {}, telaInteira: 'prancheta' });
     expect(planoDaTela('final', true)).toEqual({ enquadramento: 'maquete', monitores: {}, telaInteira: 'prancheta' });
   });
